@@ -5,7 +5,7 @@ import { DIALOGUES, LINES, WIDE, bubbleAt, deckOf, inRows } from '../window/line
 const all = [...Object.values(LINES), ...DIALOGUES].flat()
 
 test('there is enough to say for days, and no line is there twice', () => {
-  expect(all.length).toBeGreaterThan(189)
+  expect(all.length).toBeGreaterThan(280)
   expect(new Set(all.map(line => line.toLowerCase())).size).toBe(all.length)
 })
 

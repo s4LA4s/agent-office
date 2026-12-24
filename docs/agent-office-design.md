@@ -89,11 +89,11 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - Phong cách là "Ấm cúng": sàn gỗ, vách vải khung gỗ, viền đậm, sáng từ góc trên bên trái.
 - Thảm chỉ vừa một bàn. Agent phụ ngồi thành dãy bàn phía dưới, tối đa hai dãy. Khu cao thêm khi có dãy bàn, và chỉ thấp lại khi mọi người đã rời dãy.
 - Màu của thảm và đồ đạc đều dịu. Màu gắt chỉ dành cho trạng thái. Màu tím và vàng chỉ dành cho advisor.
-- Mỗi khu có một trong tám bộ trang trí, chọn theo mã session: Gỗ ấm, Trà đá, Thư viện, Nhà kính, Arcade, Biển, Xưởng, Tết. Mỗi bộ có thảm, sofa, vải vách, đồ ở góc, đồ cạnh vách và đồ treo riêng (`window/kits.ts`). Hai khu cạnh nhau không trùng bộ.
+- Mỗi khu có một trong mười sáu bộ trang trí, chọn theo mã session: Gỗ ấm, Trà đá, Thư viện, Nhà kính, Arcade, Biển, Xưởng, Tết, Vũ trụ, Đại dương, Cắm trại, Nhà Nhật, Lâu đài, Kẹo ngọt, Phòng thu, Phố đêm. Mỗi bộ có thảm, sofa, vải vách, đồ ở góc, đồ cạnh vách và đồ treo riêng (`window/kits.ts`). Hai khu cạnh nhau không trùng bộ.
 - Khoảng một nửa số khu quay ngược trái phải. Đường đi trong `world.ts` không biết điều đó, chỉ phần vẽ lật lại.
 - Bảng hạn mức treo trên tường, giữa cửa sổ và quầy cà phê: phần trăm đã dùng của 5 giờ và của tuần, và khi nào làm mới. Xanh dưới 70%, vàng từ 70%, đỏ từ 90%. Rê chuột để đọc đủ chữ. Số lấy từ `$.session.usage()`, dùng lần đọc mới nhất trong mọi session. Gói nào không có cửa sổ 5 giờ thì chỉ hiện tuần.
 - Bảng tên là bảng neon gắn giữa vách của khu. Bảng chỉ có tên session, chữ 13 px ở mức phóng 2. Tên chạy ngang 18 px mỗi giây, lặp lại không có khoảng trống, và nghỉ 3 giây ở đầu mỗi vòng để kịp đọc.
-- Đèn có tám màu, mỗi bộ trang trí một màu, nên hai khu cạnh nhau luôn khác màu. Màu này không nói về trạng thái.
+- Đèn có mười sáu màu, mỗi bộ trang trí một màu, nên hai khu cạnh nhau luôn khác màu. Màu này không nói về trạng thái.
 - Trạng thái đọc qua Claude, không đọc qua bảng:
   - Cần bạn: Claude ngồi ở bàn, giơ tay, có dấu "!" đỏ.
   - Đã xong: Claude ngồi sofa, có dấu tích xanh.
@@ -165,7 +165,7 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 
 - Ba phòng nhỏ đứng cạnh nhau, tổng cộng rộng bằng một khu session: phòng giám đốc, shop và thư viện. Cỡ dọc: ở cuối hàng đầu tiên, ngay dưới bảng hạn mức. Cỡ ngang: luôn ở mép phải cửa sổ. Khi phải cuộn thì các khu session trôi ra sau ba phòng.
 - **Phòng giám đốc** là phòng của người dùng. Có session cần người dùng thì hiện dấu ! lớn, đèn đỏ quay, và số session nếu nhiều hơn một. Bấm vào thì văn phòng lướt tới khu đó và mở session đó trong Claude. Lần bấm đầu tới session chờ lâu nhất, bấm nữa thì sang session kế.
-- Không có session nào cần thì bấm vào phòng để mở bảng giám đốc. Bấm chuột phải thì lúc nào cũng mở bảng này. Trong bảng, người dùng đặt tên (tối đa 16 chữ, để trống thì không hiện) và chọn nhân vật: mọi nhân vật của plugin, gồm sếp ria mép, shipper, mèo bán hàng, cú thủ thư, 10 khách hiếm, và 10.000 khách thường.
+- Không có session nào cần thì bấm vào phòng để mở bảng giám đốc. Bấm chuột phải thì lúc nào cũng mở bảng này. Trong bảng, người dùng đặt tên (tối đa 16 chữ, để trống thì không hiện) và chọn nhân vật: mọi nhân vật của plugin, gồm sếp ria mép, shipper, mèo bán hàng, cú thủ thư, đầu bếp, phi công, giáo sư, ca sĩ, 23 khách hiếm, và 10.000 khách thường.
 - Tên hiện trên đầu nhân vật. Khi có chuyện "sếp đi kiểm tra" thì chính nhân vật này đi, tên đi theo, và ghế trong phòng trống.
 - Tên và nhân vật nằm trong `localStorage` của cửa sổ (`agent-office-director`). Mỗi người dùng plugin có một giám đốc riêng trên máy của họ.
 - **Shop** mở bảng mua đồ. Biển nhỏ trong phòng ghi số xu. **Thư viện** mở sổ khách. Biển nhỏ ghi số khách đã gặp.
@@ -178,17 +178,19 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - **Khách dùng đồ:** pha cà phê, đọc sách, tưới cây, chơi máy. Thả khách vào một món đồ thì khách dùng món đó.
 - **Ném và lắc:** thả tay lúc đang vung chuột nhanh thì nhân vật bay, nảy rồi choáng 3,5 giây. Lắc qua lắc lại nhiều lần rồi thả thì chóng mặt 5 giây. Claude và agent phụ cũng vậy, và không ảnh hưởng công việc.
 - **Mèo:** bấm nhanh vào mèo là vuốt, mèo gừ và có tim. Giữ chuột trên sàn trống thì hiện chấm laser, mèo chạy vòng qua đồ vật để đuổi. Mèo ngủ trên nhà cây, hoặc trên bàn của Claude.
-- **Chuyện bất ngờ:** shipper mang pizza, chuột chạy qua, sếp đi kiểm tra và ai ở gần cũng giả vờ bận, mất điện 7 giây, rồng rắn, và UFO ngoài cửa sổ (chỉ ban đêm). Mặc định cách nhau khoảng 2 đến 5 phút. Bảng "cần bạn" vẫn hiện khi mất điện.
+- **Chuyện bất ngờ:** shipper mang pizza, chuột chạy qua, sếp đi kiểm tra và ai ở gần cũng giả vờ bận, mất điện 7 giây, rồng rắn, UFO ngoài cửa sổ (chỉ ban đêm), múa lân (nhiều hơn vào Tết và Trung thu), đoàn sáu chim cánh cụt, và pháo hoa trên hội chợ (tự có vào chiều tối và đêm). Người múa lân và người đánh trống không phải khách, nên không nhấc lên được. Mặc định cách nhau khoảng 2 đến 5 phút. Bảng "cần bạn" vẫn hiện khi mất điện.
 - **Xu:** mỗi lượt xong được 10 xu, thêm 1 xu mỗi phút làm, nhiều nhất 40 xu một lượt. Mỗi lượt chỉ trả một lần, và chỉ trả cho lượt của 24 giờ qua. Người dùng có sẵn 100 xu.
-- **Shop:** 13 món đồ cho hội chợ ở cuối văn phòng, và 6 chuyện bất ngờ gọi được ngay. Hội chợ không hiện ở cỡ một hàng ngang vì không đủ chỗ. **Mọi con số cân bằng nằm ở đầu tệp `window/shop.ts`.**
-- **Sổ khách** (thư viện): 19 loại khách thường và 10 khách hiếm. Nhấc một khách lên là làm quen. Lần đầu gặp được 10 xu, khách hiếm được 100 xu. Ma, bộ xương và người ngoài hành tinh chỉ đến ban đêm, người tuyết và tuần lộc chỉ đến dịp Noel, lân chỉ đến dịp Tết.
+- **Shop:** 23 món đồ cho hội chợ và công viên ở cuối văn phòng, và 9 chuyện bất ngờ gọi được ngay. Hội chợ không hiện ở cỡ một hàng ngang vì không đủ chỗ. **Mọi con số cân bằng nằm ở đầu tệp `window/shop.ts`.**
+- **Sổ khách** (thư viện): 27 loại khách thường và 23 khách hiếm. Nhấc một khách lên là làm quen. Lần đầu gặp được 10 xu, khách hiếm được 100 xu. Ma, bộ xương, người ngoài hành tinh, xác ướp và ma cà rồng chỉ đến ban đêm. Noel có người tuyết, tuần lộc, ông già Noel và bánh gừng. Tết có lân và Thần Tài. Trung thu có thỏ ngọc và chú Cuội. Halloween có đầu bí ngô, Valentine có thần tình yêu.
 - Hai tùy chọn "Khách nghịch nhau" và "Chuyện bất ngờ" để tắt khi cần tập trung. Khi tắt tùy chọn đầu, khách chỉ nói chuyện và kể chuyện cười. Khi Windows đặt chế độ giảm chuyển động thì không có trò nào chạy.
 - Xu, đồ đã mua và sổ khách nằm trong `localStorage` của cửa sổ (`agent-office-purse`), không nằm trong dữ liệu session.
 
 ### 4.2.0c Hội chợ đêm
 
 - Dưới sàn chung là một hội chợ đêm. Nó thay cho góc chơi cũ, một tấm thảm với đồ xếp hai cột. Người dùng chọn hướng này từ ba bản vẽ (phòng giải trí, sân vườn, hội chợ).
-- Hội chợ có bốn khu: cổng vào và gian trò chơi, sân khấu và quán ăn, rạp lớn, bàn ăn dưới đèn lồng. Cửa sổ một cột xếp ba khu đầu thành một dải. Cửa sổ hai cột có đủ bốn khu, mỗi cột hai khu. Rộng hơn thì các khu đứng cạnh nhau.
+- Hội chợ có bốn khu trên nền đất: cổng vào và gian trò chơi, sân khấu và quán ăn, rạp lớn, bàn ăn dưới đèn lồng. Tiếp theo là công viên và khu vườn trên bãi cỏ, có con suối và cây cầu ở giữa.
+- Cửa sổ một cột xếp các khu thành một dải, không có bàn ăn. Cửa sổ rộng xếp các khu cạnh nhau: nền đất ở trên, bãi cỏ ở dưới, liền một mảng. Khu bàn ăn nằm giữa hai bãi cỏ thì cũng đứng trên cỏ (`plan` trong `window/fair.ts`).
+- Khách ngồi thật trong cabin vòng quay, trên ngựa gỗ và trên xích đu. Lúc đó không nhấc họ lên được.
 - Mỗi món của shop có **một chỗ cố định**. Món chưa mua hoặc đang cất thì chỗ đó có thứ khác, ví dụ gian cá đóng cửa cuốn, hồ câu vịt, loa thùng, bảng chụp hình. Vì vậy chưa mua gì hội chợ vẫn đầy.
 - Mua hoặc bày ra một món thì bảng shop đóng lại, cửa sổ chạy tới đúng chỗ của món đó và có mũi tên chỉ vào trong 8 giây. Bấm vào hình của món đã có trong shop cũng tới được chỗ đó.
 - Khách đi theo con đường lát đá. Mỗi khu có vài "làn" (`lanes`), mỗi làn có một điểm trên đường (`via`) và các chỗ đứng. Khách ở hội chợ chơi, ngồi ghế nhựa, hoặc nhảy nhiều hơn khách ở văn phòng.
@@ -320,9 +322,10 @@ Pane nào đang mở thì đọc cả kho mỗi giây và vẽ mọi phòng.
 | `hooks/rooms.ts` | Bản ghi thành khu: `officeOf` cho pane, `floorOf` cho cửa sổ |
 | `hooks/register.tsx` | Nối với app, kho chung và pane |
 | `hooks/codex.ts` | Nhật ký của Codex thành bản ghi như của Claude |
-| `hooks/people/` | Hình nhân vật |
+| `hooks/people/` | Hình nhân vật. `roll.ts` gieo hai lượt: lượt sau thay loài, áo hoặc mũ của khoảng một phần ba, còn lại giữ nguyên |
 | `window/world.ts` | Kích thước khu, lối đi, nhân vật đi lại và khiêng đồ, các hàng nới và dồn |
-| `window/paint.ts`, `window/room.ts`, `window/kits.ts` | Vẽ lên canvas, hình của sảnh, và tám bộ trang trí |
+| `window/paint.ts`, `window/room.ts`, `window/kits.ts` | Vẽ lên canvas, hình của sảnh, và tám bộ trang trí đầu |
+| `window/kitparts.ts`, `window/kitsafar.ts`, `window/kitsplay.ts` | Hình khối chung của các bộ trang trí, và tám bộ sau |
 | `window/signs.ts` | Hình bong bóng, và những thứ agent mang cho nhau |
 | `window/memory.ts` | Những gì cửa sổ nhớ giữa hai lần mở |
 | `window/page.ts` | Camera, kéo, thanh điều hướng, tìm, các nút của cửa sổ |
@@ -333,8 +336,8 @@ Pane nào đang mở thì đọc cả kho mỗi giây và vẽ mọi phòng.
 | `window/places.ts`, `window/placer.ts` | Chỗ của cửa sổ, mức phóng và mã gửi cho trợ lý (dữ liệu), rồi bảng chọn bằng hình |
 | `window/wardrobe.ts` | Bảng chọn nhân vật và bộ trang trí của một session, mở bằng chuột phải vào phòng |
 | `window/scene.ts` | Giờ và mùa lúc này, theo đồng hồ máy hoặc theo tùy chọn |
-| `window/sky.ts` | Cửa sổ theo bốn buổi, có tuyết vào Noel, và đồng hồ chỉ giờ thật |
-| `window/season.ts` | Trang trí Noel (10/12 đến 2/1) và Tết (20 tháng Chạp đến mùng 7), mũ của khách |
+| `window/sky.ts` | Cửa sổ theo bốn buổi, có tuyết vào Noel, trăng lớn vào Trung thu và Halloween, và đồng hồ chỉ giờ thật |
+| `window/season.ts`, `window/feasts.ts` | Trang trí Noel (10/12 đến 2/1), Tết (20 tháng Chạp đến mùng 7), Halloween (25/10 đến 1/11), Trung thu (mùng 8 đến 16 tháng 8 âm), Valentine (10 đến 14/2, nhường Tết), và mũ của khách |
 | `hooks/settings.ts` | Đọc `settings.json`: thời gian giữ phòng, ngôn ngữ, tự mở, nhân vật và bộ trang trí của từng session |
 | `hooks/tongue.ts`, `hooks/english.ts` | Hàm dịch `tr`, và bản tiếng Anh của mọi câu |
 | `window/dom.ts` | Các hàm nhỏ để tạo, ghi và dịch thẻ HTML |
@@ -345,11 +348,13 @@ Pane nào đang mở thì đọc cả kho mỗi giây và vẽ mọi phòng.
 | `window/acts.ts` | Các trò của khách: ai làm gì ở giây nào. Chỉ có dữ liệu, không vẽ |
 | `window/uses.ts` | Món đồ nào dùng được, đứng ở đâu, và thấy gì |
 | `window/cat.ts` | Mèo: đi dạo, đuổi mồi, ngủ |
-| `window/events.ts` | Sáu chuyện bất ngờ, từ lúc bắt đầu đến lúc dọn dẹp |
+| `window/events.ts` | Chín chuyện bất ngờ, từ lúc bắt đầu đến lúc dọn dẹp |
+| `window/parade.ts`, `window/paintparade.ts`, `window/paintfire.ts` | Hình và cách vẽ của múa lân, đoàn cánh cụt và pháo hoa |
+| `window/park.ts`, `window/parkart.ts`, `window/parkwares.ts`, `window/rides.ts` | Công viên: dữ liệu hai khu, hình bãi cỏ và cây cối, hình 10 món, và cách vẽ ba món có người ngồi |
 | `window/shop.ts`, `window/nook.ts` | Xu, giá và sổ khách (dữ liệu), rồi hai trang vẽ ra chúng |
 | `window/fair.ts`, `window/fairart.ts`, `window/paintfair.ts` | Hội chợ: cái gì đứng ở đâu (dữ liệu), hình của nó, và cách vẽ theo thứ tự trước sau |
-| `window/wares.ts`, `window/fx.ts` | Hình 13 món đồ, và hình bong bóng, đám bụi, pizza, chuột, UFO, xu |
-| `hooks/people/rare.ts` | 10 khách hiếm, sếp và shipper |
+| `window/wares.ts`, `window/fx.ts` | Hình 13 món đồ đầu, và hình bong bóng, đám bụi, pizza, chuột, UFO, xu |
+| `hooks/people/rare.ts` | 23 khách hiếm, sếp và shipper |
 | `window/words.ts` | Câu trạng thái, thời gian đã qua và chữ khi rê chuột vào bảng |
 | `window/frame.ps1` | Mở cửa sổ, ghim lên trên, bỏ viền, mở file. Chỉ dùng ký tự ASCII |
 | `window/codexlog.cs` | Đọc nhật ký của app Codex. Chỉ dùng ký tự ASCII |

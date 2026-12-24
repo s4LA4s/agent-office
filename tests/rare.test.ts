@@ -2,18 +2,18 @@ import { expect, test } from 'claude-code/testing'
 
 import { body, bust, grip, hand, knees, liftOf, raised } from '../hooks/people/crowd'
 import type { Pix } from '../hooks/people/kit'
-import { BOSS, COURIER, RARE } from '../hooks/people/rare'
+import { BOSS, CHEF, COURIER, PILOT, PROFESSOR, RARE, SINGER } from '../hooks/people/rare'
 import { personOf } from '../hooks/people/roll'
 import type { Person } from '../hooks/people/roll'
 import { festive } from '../window/season'
 
-const CAST: readonly (readonly [name: string, person: Person])[] = [...RARE.map(({ id, person }) => [id, person] as const), ['boss', BOSS], ['courier', COURIER]]
+const CAST: readonly (readonly [name: string, person: Person])[] = [...RARE.map(({ id, person }) => [id, person] as const), ['boss', BOSS], ['courier', COURIER], ['chef', CHEF], ['pilot', PILOT], ['professor', PROFESSOR], ['singer', SINGER]]
 const sum = ({ dots }: Pix) => { let a = 2166136261; for (const c of dots.join()) a = Math.imul(a ^ c.charCodeAt(0), 16777619); return a >>> 0 }
 
-test('there are ten to collect, and no two can be taken for each other', () => {
-  expect(RARE.length).toBe(10)
-  for (const words of [RARE.map(one => one.id), RARE.map(one => one.name), RARE.map(one => one.line)]) expect(new Set(words).size).toBe(10)
-  expect(new Set(CAST.map(([, person]) => sum(body(person, 0, 'none', 'calm')))).size).toBe(12)
+test('there are 23 to collect, and no two can be taken for each other', () => {
+  expect(RARE.length).toBe(23)
+  for (const words of [RARE.map(one => one.id), RARE.map(one => one.name), RARE.map(one => one.line)]) expect(new Set(words).size).toBe(23)
+  expect(new Set(CAST.map(([, person]) => sum(body(person, 0, 'none', 'calm')))).size).toBe(29)
 })
 
 test('what a rare one says fits its balloon', () => {
@@ -22,7 +22,8 @@ test('what a rare one says fits its balloon', () => {
 
 test('each comes at its own time, and nobody is as rare as the golden robot', () => {
   const at = (when: string) => RARE.filter(one => one.when === when).map(one => one.id)
-  expect([at('night'), at('noel'), at('tet'), at('any')]).toEqual([['ghost', 'alien', 'skeleton'], ['snowman', 'reindeer'], ['lion'], ['gold', 'ninja', 'dragon', 'wizard']])
+  expect([at('night'), at('any')]).toEqual([['ghost', 'alien', 'skeleton', 'mummy', 'vampire'], ['gold', 'ninja', 'dragon', 'wizard', 'unicorn', 'samurai', 'captain', 'diver']])
+  expect([at('noel'), at('tet'), at('halloween'), at('trungthu'), at('valentine')]).toEqual([['snowman', 'reindeer', 'santa', 'gingerbread'], ['lion', 'wealth'], ['pumpkin'], ['jaderabbit', 'cuoi'], ['cupid']])
   const gold = RARE.find(one => one.id === 'gold')!.odds
   expect(gold).toBeGreaterThan(0)
   for (const { id, odds } of RARE) if (id !== 'gold') expect(odds).toBeGreaterThan(gold)
@@ -45,26 +46,26 @@ for (const [name, person] of CAST) test(`the ${name} is whole in every picture t
 })
 
 test('the hats of the seasons do not hide who it is', () => {
-  for (const season of ['noel', 'tet'] as const) for (const [, person] of CAST) expect(festive(person, season) === person).toBe(true)
+  for (const season of ['noel', 'tet', 'halloween', 'trungthu', 'valentine'] as const) for (const [, person] of CAST) expect(festive(person, season) === person).toBe(true)
 })
 
-// One of each kind, with the sums of its dots, as they were before the rare ones came.
+// One of each kind, with the sums of its dots, as they were before the rare ones and the second roll came.
 const BEFORE = [
   [0, 'tall #b97a4e labcoat #474b5a none none 641', 399807193, 1389317508],
   [1, 'wide #b97a4e hero #474b5a beanie none 73', 2330882168, 1993136247],
   [2, 'bear #9a6a47 hoodie #4f8a88 none none 456', 2954512620, 4100279300],
-  [3, 'tv #d8cfbf tracksuit #a95f78 none straps 809', 2085278131, 1742380855],
-  [4, 'cat #4d4759 labcoat #c79a52 cap none 799', 3810602775, 2785108131],
+  [10, 'tv #d8cfbf stripes #6f8f6a none none 857', 3874782871, 3092897814],
+  [30, 'cat #a08a78 dress #4f8a88 hardhat none 243', 1507387174, 1014341711],
   [5, 'bird #e8e4da suit #4d587a flower glasses 490', 3525698383, 3048509186],
-  [7, 'cactus #4f8f6d dress #c79a52 none none 43', 4227992341, 3192680490],
-  [12, 'dome #b8bec9 labcoat #4f8a88 beanie none 28', 4059338946, 916371432],
+  [54, 'cactus #6fa35f hoodie #d9c08a none none 703', 2602400945, 4064864719],
+  [57, 'dome #d8b98b space #c79a52 none none 274', 1209380669, 1242200254],
   [13, 'column #8e9bb0 overalls #4d587a none none 80', 1554327249, 3849286648],
   [18, 'elephant #b7a6a8 overalls #7fb0cf none straps 555', 1389637457, 2500918417],
   [19, 'rabbit #a9a3b3 robe #8a76c8 none glasses 93', 4110871458, 972071295],
   [21, 'small #96603f hoodie #a95f78 hardhat none 512', 4088736204, 3936000678],
-  [26, 'kid #96603f hoodie #4d587a none none 458', 365117387, 2189060516],
+  [37, 'kid #f3c49b turtleneck #474b5a crown none 70', 2646651020, 185870178],
   [36, 'box #a9b2c0 suit #b8604f none straps 7', 811236547, 2395359740],
-  [45, 'dog #8a5f44 labcoat #d9c08a flower none 909', 1472270971, 111190031],
+  [60, 'dog #6d6672 hero #8a9c55 none bowtie 542', 1064915627, 1562744274],
   [50, 'frog #b3b84f stripes #6f8f6a none straps 883', 3277668533, 572016347],
   [56, 'mushroom #b98a52 tee #474b5a none scarf 645', 1730343054, 453551795],
   [67, 'octopus #8f86c4 flannel #d9c08a cap none 328', 2659714214, 1408262468],

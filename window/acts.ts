@@ -1,5 +1,7 @@
 import type { Load, Mood } from '../hooks/people/crowd'
 import type { Emote } from './fx'
+import type { Season } from './season'
+import { isCarried } from './uses'
 
 // What strollers do with each other and with the things around them. Only a play: it tells nothing of the work.
 export type Pair = 'talk' | 'joke' | 'five' | 'hug' | 'rps' | 'fight' | 'dance' | 'ball' | 'snow' | 'gift' | 'boo'
@@ -19,7 +21,7 @@ export const APART: Record<Pair, number> = { talk: 14, joke: 14, five: 16, hug: 
 const ODDS: Record<Pair, number> = { talk: 34, joke: 12, five: 9, hug: 6, rps: 11, fight: 8, dance: 8, ball: 9, snow: 0, gift: 0, boo: 6 }
 
 // isWild: whether they do more than chat. Christmas brings snowballs and presents, Tet lucky envelopes.
-export function pickPair(roll: Dice, isWild: boolean, season: 'noel' | 'tet' | null): Pair {
+export function pickPair(roll: Dice, isWild: boolean, season: Season | null): Pair {
   if (!isWild) return roll() < 0.75 ? 'talk' : 'joke'
   const odds = { ...ODDS, snow: season === 'noel' ? 12 : 0, gift: season === null ? 0 : 10 }
   const all = Object.entries(odds) as [Pair, number][]
@@ -76,7 +78,13 @@ const PAIRS: Record<Pair, (act: Act) => Partial<Look>> = {
   boo: ({ age, role }) => (role === 0 ? { load: age > 0.6 && age < 1.5 ? 'wide' : 'none', emote: age > 1.5 ? 'laugh' : null } : age > 0.7 ? { hop: age < 1.1 ? 5 : 0, aside: -2, emote: 'sweat' } : {}),
 }
 
+// How high they jump on the trampoline, in units: each a bit out of step with the other.
+const BOUNCE = { high: 15, seconds: 0.9 }
+const bounceOf = ({ age, place }: Act) => Math.abs(Math.sin(((age + place * 0.37) / BOUNCE.seconds) * Math.PI)) * BOUNCE.high * Math.min(1, age / 2)
+
 export function lookOf(act: Act): Look {
+  if (isCarried(act)) return { ...STILL, isHidden: true }
+  if (act.prop === 'ware/trampoline' && act.place < 2) return { ...STILL, emote: act.emote, load: act.load, hop: bounceOf(act) }
   if (act.what === 'dizzy') return { ...STILL, isDizzy: true, mood: 'asleep' }
   if (act.what in PAIRS) return { ...STILL, ...PAIRS[act.what as Pair](act) }
   const isMoving = act.what !== 'busy' && beat(act.age, 0.45)
@@ -91,7 +99,7 @@ function wayOf(age: number, seconds: number): { way: number; to: 0 | 1 } {
   return { way: (age % seconds) / seconds, to: turn % 2 === 0 ? 1 : 0 }
 }
 
-export function toyOf({ what, age, role, lasts }: Act, season: 'noel' | 'tet' | null): Toy | null {
+export function toyOf({ what, age, role, lasts }: Act, season: Season | null): Toy | null {
   if (role === 1) return null
   if (what === 'fight') return age >= 1 && age < 4 ? { kind: 'cloud', way: 0.5, high: 0 } : null
   if (what === 'gift') return age >= 1 && age < 1.8 ? { kind: season === 'tet' ? 'envelope' : 'gift', way: (age - 1) / 0.8, high: 14 } : null

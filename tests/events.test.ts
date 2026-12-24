@@ -1,11 +1,13 @@
 import { expect, test } from 'claude-code/testing'
 
 import { live, newCat } from '../window/cat'
-import { possible, runEvent, startEvent } from '../window/events'
+import { BIRDS, FIRE, LION, aheadOf, byItself, possible, runEvent, startEvent, wonder } from '../window/events'
 import { soloAct } from '../window/acts'
-import type { EventKind } from '../window/events'
+import type { EventKind, Happening } from '../window/events'
+import { fairOf } from '../window/fair'
 import { EXIT, SEAT, STRIP, dropGuest, heightOf, liftGuest, stroll } from '../window/guests'
 import type { Floor, Guest } from '../window/guests'
+import { readPurse } from '../window/shop'
 import { isBlocked, seatsOf, solidsOf } from '../window/solids'
 import { POD } from '../window/world'
 
@@ -187,4 +189,150 @@ test('whoever sits on the sofa stays seated when the boss comes by: to look busy
 
 test('nobody leads a conga line when nobody is there', () => {
   expect(possible({ ...floorOf(), crowd: 0 }).includes('conga')).toBe(false)
+})
+
+// ---- fireworks, the lion and the penguins
+
+function fairFloor(columns = 1): Floor {
+  const floor = floorOf(columns)
+  const fair = fairOf(readPurse(null), floor)
+
+  return { ...floor, fair, solids: [...floor.solids, ...fair.solids], seats: [...floor.seats, ...fair.seats] }
+}
+const isWell = (one: Guest) => one.act?.what !== 'feel' && one.pause <= 0 && Number.isFinite(one.x) && Number.isFinite(one.y)
+const SHOWS = ['fireworks', 'lion', 'penguins'] as const
+
+test('in the evening there can be fireworks by themselves, by day only when somebody calls for them', () => {
+  const floor = floorOf()
+  expect(SHOWS.every(kind => possible(floor).includes(kind))).toBe(true)
+  const kindsAt = (phase: 'day' | 'dusk' | 'night') => new Set(Array.from({ length: 300 }, (_, i) => byItself(possible(floor), { phase, season: null }, () => i / 300)))
+  expect(['day', 'dusk', 'night'].map(phase => kindsAt(phase as 'day').has('fireworks'))).toEqual([false, true, true])
+  expect(byItself(['fireworks'], { phase: 'day', season: null })).toBe(null)
+})
+
+test('at Tet and at the Moon Festival the lion comes more often than anything else', () => {
+  const partOf = (season: 'tet' | 'trungthu' | 'noel') => {
+    const all = Array.from({ length: 600 }, (_, i) => byItself(possible(floorOf()), { phase: 'day', season }, () => i / 600))
+
+    return all.filter(kind => kind === 'lion').length / all.filter(kind => kind === 'mouse').length
+  }
+  expect([partOf('tet') > 3, partOf('trungthu') > 3, partOf('noel') < 1.2]).toEqual([true, true, true])
+})
+
+for (const seed of [3, 4]) test(`the lion goes from one side to the other (dice ${seed}), and those who are near clap for it`, () => {
+  const floor = floorOf(1)
+  const roll = diceOf(seed)
+  let guests = stroll([], floor, 0.1, roll)
+  const event = startEvent('lion', guests, floor, roll)
+  const begin = aheadOf(event, event.troupe!.x)
+  let [isOn, age, most, last] = [true, 0, 0, 0]
+  while (isOn && age < 100) {
+    isOn = runEvent(event, guests, floor, 0.1, roll)
+    guests = stroll(guests, floor, 0.1, roll)
+    most = Math.max(most, guests.filter(one => one.act?.load === 'small' && one.act.what === 'feel').length)
+    last = aheadOf(event, event.troupe!.x)
+    age += 0.1
+  }
+  expect([begin < 0 || begin > POD, last < 0 || last > POD, begin < 0 === last < 0]).toEqual([true, true, false])
+  expect([age > 20, age < 28, most > 1]).toEqual([true, true, true])
+  // The whole of it is out of the window: also the drummer at the end.
+  expect(Math.abs(last - POD / 2)).toBeGreaterThan(POD / 2 + LION.drummer)
+})
+
+test('a very wide floor makes the lion walk longer, not run', () => {
+  const [narrow, wide] = [floorOf(1), floorOf(8)].map(floor => startEvent('lion', [], floor).troupe!.pace) as [number, number]
+  expect([narrow < wide, wide <= 40]).toEqual([true, true])
+})
+
+test('the penguins stay in their order, one now and then slides, and all have left after about 20 seconds', () => {
+  const floor = floorOf(1)
+  const roll = diceOf(8)
+  const event = startEvent('penguins', [], floor, roll)
+  let [isOn, age] = [true, 0]
+  const did = new Set<string>()
+  while (isOn && age < 100) {
+    isOn = runEvent(event, [], floor, 0.05, roll)
+    age += 0.05
+    event.birds.forEach((one, i) => {
+      did.add(one.does)
+      if (i > 0) expect(event.birds[i - 1]!.x - one.x).toBeGreaterThan(BIRDS.close - 1)
+    })
+  }
+  expect([event.birds.length, [...did].sort()]).toEqual([6, ['slide', 'still', 'walk']])
+  expect([age > 16, age < 24]).toEqual([true, true])
+  for (const one of event.birds) expect(aheadOf(event, one.x) < 0 || aheadOf(event, one.x) > POD).toBe(true)
+})
+
+test('at most three rockets are in the air, all of them burst over the fair, and none is left at the end', () => {
+  const floor = fairFloor()
+  const fair = floor.fair!
+  const roll = diceOf(6)
+  let guests = stroll([], floor, 0.1, roll)
+  const event = startEvent('fireworks', guests, floor, roll)
+  let [isOn, most, glad] = [true, 0, 0]
+  const seen = new Set<string>()
+  while (isOn && event.age < 100) {
+    isOn = runEvent(event, guests, floor, 0.1, roll)
+    guests = stroll(guests, floor, 0.1, roll)
+    most = Math.max(most, event.fires.length)
+    glad = Math.max(glad, guests.filter(one => one.act?.what === 'feel').length)
+    for (const { x, y } of event.fires) {
+      seen.add(`${x} ${y}`)
+      // Nothing of it comes near the desks above the shared floor.
+      expect([x >= FIRE.wide, x <= POD - FIRE.wide, fair.top + y - FIRE.wide > floor.end + 80, fair.top + y + FIRE.high < fair.low]).toEqual([true, true, true, true])
+    }
+  }
+  expect([most, seen.size > 8, glad > 0, event.fires, Math.round(event.age)]).toEqual([3, true, true, [], 14])
+})
+
+test('without a fair the fireworks are seen in the windows only', () => {
+  const floor = floorOf()
+  const event = startEvent('fireworks', [], floor)
+  runEvent(event, [], floor, 0.1)
+  expect([event.fires.length, event.fires.every(({ sky }) => sky.x >= 0 && sky.x < 1)]).toEqual([1, true])
+})
+
+// The window takes the event away in the middle when its size changes; the end comes by itself.
+for (const kind of SHOWS) for (const stop of [6, Infinity]) test(`some seconds after ${kind} ${stop === 6 ? 'are stopped in the middle' : 'are over'} everybody strolls on as before`, () => {
+  const floor = fairFloor()
+  const roll = diceOf(12)
+  let guests = stroll([], floor, 0.1, roll)
+  // One who sits, one in the hand of the person, and one who was thrown.
+  const [sitter, held, thrown] = guests as [Guest, Guest, Guest, ...Guest[]]
+  Object.assign(sitter, { path: [], act: null, wish: null, chat: null, at: { lane: 2, x: 133, dy: SEAT }, x: 133, y: heightOf(floor, 2) + SEAT, isSitting: true, rest: 99, stay: 999 })
+  liftGuest(held)
+  Object.assign(thrown, { act: soloAct('dizzy', 3) })
+  const event = startEvent(kind, guests, floor, roll)
+  let isOn = true
+  for (let t = 0; t < 45; t += 0.1) {
+    isOn = isOn && t < stop && runEvent(event, guests, floor, 0.1, roll)
+    guests = stroll(guests, floor, 0.1, roll)
+    if (sitter.act !== null && t < 6) expect(sitter.isSitting).toBe(true)
+    expect([held.act, held.pause]).toEqual([null, Infinity])
+    if (t < 2) expect(thrown.act?.what).toBe('dizzy')
+  }
+  expect([isOn, guests.filter(one => one !== held).every(isWell)]).toEqual([false, true])
+})
+
+for (const kind of ['lion', 'penguins'] as const) test(`${kind}: a row that comes moves them down with the floor, and an empty office ends it`, () => {
+  const floor = floorOf()
+  const event: Happening = startEvent(kind, [], floor)
+  const y = () => event.troupe?.y ?? event.birds[0]!.y
+  runEvent(event, [], floor, 0.1)
+  const before = y()
+  const lower: Floor = { ...floor, rows: [...floor.rows, { y: 172, height: 86 }], end: floor.end + 86 }
+  expect([runEvent(event, [], lower, 0.1), y() - before]).toEqual([true, 86])
+  expect(runEvent(event, [], { ...floor, rows: [], end: 0 }, 0.1)).toBe(false)
+})
+
+test('the cat turns to penguins that are near and wonders, but stays where it is', () => {
+  const floor = floorOf()
+  const event = startEvent('penguins', [], floor, () => 0)
+  const cat = Object.assign(newCat(), { x: 60, y: event.birds[0]!.y - 40, pause: 5 })
+  Object.assign(event.birds[0]!, { x: 20 })
+  wonder(event, cat)
+  expect([cat.isFacingLeft, cat.puzzled > 0, cat.path, cat.isHunting]).toEqual([true, true, [], false])
+  const far = Object.assign(newCat(), { pause: 5, y: -400 })
+  wonder(event, far)
+  expect(far.puzzled).toBe(0)
 })

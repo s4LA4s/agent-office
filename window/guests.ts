@@ -351,7 +351,7 @@ function begin(guest: Guest, guests: readonly Guest[], floor: Floor, roll: Dice)
     if (use === undefined || place === undefined) return
     guest.isFacingLeft = place.isFacingLeft
     const more = place.isWatching ? { emote: oneOf(roll, ['laugh', 'star'] as const) } : { emote: use.emote, load: use.load, held: use.held }
-    guest.act = { ...soloAct('use', (isAtFair(floor, guest) ? 12 : 6) + roll() * (isAtFair(floor, guest) ? 14 : 7), { ...more, prop: use.id, place: wish.place, role: wish.place % 2 === 0 ? 0 : 1 }), ...(use.isDance && { what: 'dance' }) }
+    guest.act = { ...soloAct('use', (!place.isWatching && use.lasts) || (isAtFair(floor, guest) ? 12 : 6) + roll() * (isAtFair(floor, guest) ? 14 : 7), { ...more, prop: use.id, place: wish.place, role: wish.place % 2 === 0 ? 0 : 1 }), ...(use.isDance && { what: 'dance' }) }
   } else {
     const friend = guests.find(one => one.id === guest.chat && one.chat === guest.id)
     if (friend === undefined) return void (guest.wish = null)

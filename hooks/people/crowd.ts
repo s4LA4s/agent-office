@@ -1,15 +1,14 @@
 // The painter of a random crowd: every kind has its own measures, and clothes, hats and extras hang on the same points.
-import { Pix, ball, bar, edge, hsl, slab, t } from './brush'
-import type { Tone } from './brush'
-import { isPerson, isRobot } from './roll'
+import { Pix, ball, bar, edge, slab, t } from './brush'
+import { BEASTS, BEAST_GEO } from './beasts'
+import { COSTUMES, HEADGEAR } from './costumes'
+import { BLOOM, GOLD, INK, LED, PINK, STEEL, WHITE, arch, eyes, geo, layer, shape, stride } from './parts'
+import type { All, Geo, Mood, Own } from './parts'
+import { DYED, isPerson, isRobot } from './roll'
 import type { Kind, Person } from './roll'
+import { FINERY, REGALIA, STRANGERS, STRANGER_GEO } from './strangers'
+export type { Mood } from './parts'
 
-export type Mood = 'calm' | 'happy' | 'asleep'
-
-// hw x hh is the head, bw x bh the body; sink: how far the chin covers the body; show: how much of the body stands above a desk.
-// eye, mouth: rows below the top of the head; gap: from the middle to the middle of an eye.
-type Geo = { hw: number; hh: number; bw: number; bh: number; leg: number; sink: number; show: number; eye: number; gap: number; mouth: number }
-const geo = (hw: number, hh: number, bw: number, bh: number, leg: number, sink: number, show: number, eye: number, gap: number, mouth: number): Geo => ({ hw, hh, bw, bh, leg, sink, show, eye, gap, mouth })
 const GEO: Record<Kind, Geo> = {
   small: geo(22, 18, 14, 13, 7, 3, 10, 8, 5, 14), tall: geo(16, 16, 14, 20, 9, -2, 11, 6, 4, 12), wide: geo(20, 16, 26, 17, 7, 3, 12, 6, 5, 12), kid: geo(20, 17, 12, 9, 5, 2, 7, 8, 5, 13),
   box: geo(24, 16, 20, 12, 7, 0, 8, 5, 5, 12), dome: geo(24, 15, 24, 15, 3, 1, 9, 6, 5, 12), column: geo(13, 13, 13, 22, 5, 0, 13, 4, 0, 11), tv: geo(26, 18, 9, 12, 10, 0, 7, 6, 5, 11),
@@ -18,14 +17,15 @@ const GEO: Record<Kind, Geo> = {
   dino: geo(20, 17, 18, 15, 7, 3, 10, 5, 5, 13), mushroom: geo(16, 11, 14, 11, 6, 1, 8, 3, 4, 8), cactus: geo(16, 16, 16, 13, 4, 1, 9, 6, 4, 11),
   ghost: geo(22, 18, 22, 10, 11, 3, 10, 7, 5, 12), alien: geo(28, 21, 12, 13, 7, 3, 9, 8, 7, 17), skeleton: geo(20, 18, 17, 13, 7, 1, 10, 7, 5, 14), dragon: geo(22, 17, 18, 14, 6, 3, 10, 5, 6, 12),
   snowman: geo(20, 18, 22, 13, 11, 3, 9, 5, 4, 13), reindeer: geo(18, 18, 16, 14, 7, 3, 10, 6, 5, 13), lion: geo(28, 21, 20, 13, 7, 4, 9, 9, 6, 16),
+  ...BEAST_GEO, ...STRANGER_GEO,
 }
-const INK = '#2c2338', PINK = '#e88f8f', STEEL = t('#97a1b2', 0.9), GOLD = '#c9962e', WHITE = '#fbf8f0', LED = '#a8fff0', GILT = t('#caa252', 0.95)
+const GILT = t('#caa252', 0.95)
+
+const WORN = { ...COSTUMES, ...FINERY }, TOPS = { ...HEADGEAR, ...REGALIA }
 
 // Some clothes have a colour of their own.
-const CLOTHES: Partial<Record<Person['outfit'], string>> = { labcoat: '#eceff2', space: '#eceff2', hivis: '#cfdc58', baba: '#4a4258' }
-// s is the skin or the fur, m the main colour of the clothes, n their second one, a the colour of the role.
-const dressed = (p: Person) => ({ p, g: GEO[p.kind], s: t(p.kind === 'mushroom' ? '#f0dfc0' : p.skin, 0.85), m: t(CLOTHES[p.outfit] ?? p.main, 0.9), n: t(p.second, 0.7), a: t(p.role, 0.9) })
-type All = ReturnType<typeof dressed>
+const CLOTHES: Partial<Record<Person['outfit'], string>> = { ...DYED, labcoat: '#eceff2', space: '#eceff2', hivis: '#cfdc58', baba: '#4a4258' }
+const dressed = (p: Person): All => ({ p, g: GEO[p.kind], s: t(p.kind === 'mushroom' ? '#f0dfc0' : p.skin, 0.85), m: t(CLOTHES[p.outfit] ?? p.main, 0.9), n: t(p.second, 0.7), a: t(p.role, 0.9) })
 const metalOf = (p: Person) => (p.outfit === 'gilt' ? GILT : STEEL)
 const topOf = (g: Geo, neck: number) => neck - g.hh + g.sink
 
@@ -36,10 +36,11 @@ function behind(pix: Pix, all: All, cx: number, neck: number, hasLegs: boolean) 
   if (p.outfit === 'hero') { const b = new Pix(pix.w, pix.h); for (let j = 0; j < g.bh + 3; j += 1) { const half = g.bw / 2 + 3 + j * 0.22; b.rect(Math.round(cx - half), neck + 1 + j, Math.round(half * 2), 1, j % 7 === 6 ? a.shade : a.base) } put(b) }
   if (p.outfit === 'hoodie') { const b = new Pix(pix.w, pix.h), w = Math.max(g.bw, Math.min(g.hw + 4, g.bw + 8)); b.box(Math.round(cx - w / 2), neck - 4, w, 11, m.shade, 3).rect(Math.round(cx - w / 2) + 3, neck - 4, w - 6, 1, m.light); put(b) }
   OWN[p.kind]?.back?.(pix, all, cx, neck, hasLegs)
+  WORN[p.outfit]?.back?.(pix, all, cx, neck, hasLegs)
   if (p.outfit === 'ninja') { const b = new Pix(pix.w, pix.h); bar(b, cx - 20, neck - 13, cx - 10, neck - 1, 3, t('#6a5560', 0.8)); bar(b, cx - 18, neck - 4, cx - 11, neck - 10, 2, t(GOLD)); put(b) }
   if (p.extra === 'straps') { const b = new Pix(pix.w, pix.h); slab(b, L - 3, neck + 1, g.bw + 6, Math.min(14, g.bh - 1), a, 3); put(b) }
   if (!isPerson(p.kind)) return
-  const h = t(p.hairColor, 0.8), b = new Pix(pix.w, pix.h), isFree = p.hat === 'none' || p.hat === 'bow' || p.hat === 'flower' || p.hat === 'headphones'
+  const h = t(p.hairColor, 0.8), b = new Pix(pix.w, pix.h), isFree = p.hat === 'none' || p.hat === 'bow' || p.hat === 'flower' || p.hat === 'headphones' || p.hat === 'sprout' || p.hat === 'bunny' || p.hat === 'hearts'
   if (p.hair === 'long') b.box(Math.round(cx - g.hw / 2) - 2, top + 1, g.hw + 4, g.hh + 7, h.base, 4).rect(Math.round(cx + g.hw / 2) - 2, top + 5, 3, g.hh, h.shade)
   if (p.hair === 'afro' && isFree) ball(b, cx, top + 5, g.hw / 2 + 5, 11, h)
   if (p.hair === 'tails') for (const x of [-1, 1]) ball(b, cx + x * (g.hw / 2 + 3), top + 9, 4, 7, h)
@@ -57,11 +58,12 @@ function legs(pix: Pix, all: All, cx: number, base: number, frame: 0 | 1) {
   else if (p.kind === 'dome') { const c = t('#454b5e', 0.7); slab(b, cx - 12, base - 6, 24, 6, c, 3); for (let i = frame * 2; i < 22; i += 5) b.rect(cx - 10 + i, base - 6, 2, 1, c.glint).rect(cx - 10 + i, base - 1, 2, 1, c.glint) }
   else if (p.kind === 'column') { const c = t('#454b5e', 0.7); slab(b, cx - 2, top, 4, 4, STEEL, 0); ball(b, cx, base - 3.6, 4.6, 3.8, c); b.rect(cx - 1, base - 5, 2, 2, STEEL.glint) }
   else if (isRobot(p.kind)) for (const x of [-1, 1]) { const at = cx + x * Math.max(4, g.bw / 2 - 4), thin = p.kind === 'tv' ? 2 : 3, k = metalOf(p); b.rect(Math.round(at) - 1, top, thin, g.leg - up(x), k.shade).rect(Math.round(at) - 1, top, 1, g.leg - up(x), k.light); slab(b, Math.round(at) - 3, base - 3 - up(x), 7, 3, t(p.skin, 0.8), 1) }
-  else if (p.kind === 'bird') for (const x of [-4, 4]) { const c = t('#e08a3a'); b.rect(cx + x - 1, top, 2, g.leg + 1 - up(x), c.base).rect(cx + x - 3, base - 2 - up(x), 6, 2, c.light) }
+  else if (p.kind === 'bird' || p.kind === 'penguin') for (const x of [-4, 4]) { const c = t('#e08a3a'); b.rect(cx + x - 1, top, 2, g.leg + 1 - up(x), c.base).rect(cx + x - 3, base - 2 - up(x), 6, 2, c.light) }
   else for (const x of [-1, 1]) {
-    const w = g.bw > 20 ? 8 : g.bw > 13 ? 6 : 5, at = Math.round(cx + x * (g.bw / 2 - w / 2 - 0.5) - w / 2), bare = p.outfit === 'dress' || p.kind === 'elephant' || p.kind === 'mushroom', shoe = isPerson(p.kind) ? t('#4a3a44', 0.7) : s
-    slab(b, at, top, w, g.leg - up(x), bare ? s : p.outfit === 'overalls' || p.outfit === 'space' || p.outfit === 'tracksuit' || p.outfit === 'baba' ? m : cloth, 0)
-    slab(b, at - 1, base - 3 - up(x), w + (p.kind === 'frog' ? 4 : 2), 3, shoe, 1)
+    const w = g.bw > 20 ? 8 : g.bw > 13 ? 6 : 5, at = Math.round(cx + x * (g.bw / 2 - w / 2 - 0.5) - w / 2), bare = p.outfit === 'dress' || p.kind === 'elephant' || p.kind === 'mushroom', own = WORN[p.outfit]
+    slab(b, at, top, w, g.leg - up(x), own?.legs?.(all) ?? (bare ? s : p.outfit === 'overalls' || p.outfit === 'space' || p.outfit === 'tracksuit' || p.outfit === 'baba' ? m : cloth), 0)
+    own?.leg?.(b, all, at, top, w, g.leg - up(x))
+    slab(b, at - 1, base - 3 - up(x), w + (p.kind === 'frog' ? 4 : 2), 3, shoe(all), 1)
   }
   pix.put(edge(b, true), 0, 0)
 }
@@ -70,7 +72,7 @@ function legs(pix: Pix, all: All, cx: number, base: number, frame: 0 | 1) {
 function torso(pix: Pix, all: All, cx: number, neck: number) {
   const own = OWN[all.p.kind]?.trunk; if (own) { own(pix, all, cx, neck); return }
   const { p, g, s, m, n, a } = all, b = new Pix(pix.w, pix.h), L = Math.round(cx - g.bw / 2), low = neck + g.bh, c0 = neck + Math.max(0, g.sink), shirt = p.outfit === 'overalls' || p.outfit === 'apron' ? n : m
-  const isRound = ['bear', 'elephant', 'bird'].includes(p.kind)
+  const isRound = ['bear', 'elephant', 'bird', 'penguin', 'pig', 'capybara'].includes(p.kind)
   if (isRound) { ball(b, cx, neck + g.bh / 2 + 1, g.bw / 2, g.bh / 2 + 2, shirt, { flat: 0.9 }); b.rect(0, low, pix.w, pix.h - low, null) } else slab(b, L, neck, g.bw, g.bh, shirt, isRobot(p.kind) ? 1 : 3)
   if (p.outfit === 'dress' || p.outfit === 'robe') for (let j = Math.floor(g.bh * 0.5); j < g.bh; j += 1) { const more = Math.floor((j - g.bh * 0.5) * 0.7); b.rect(L - more, neck + j, more, 1, m.light).rect(L + g.bw, neck + j, more, 1, m.shade) }
   const on = (x: number, y: number, w: number, h: number, c: string) => b.over(Math.round(x), Math.round(y), Math.round(w), Math.round(h), () => c)
@@ -95,15 +97,15 @@ function torso(pix: Pix, all: All, cx: number, neck: number) {
     case 'gilt': for (let j = 0; j < g.bh; j += 1) { on(L + 7 - j * 0.5, neck + j, 3, 1, m.glint); on(L + 12 - j * 0.5, neck + j, 1, 1, m.light) } b.over(cx + 1, c0 + 3, 7, 6, (c, x, y) => (['.aa.aa.', 'aaaaaab', 'aaaaaab', '.aaaab.', '..aab..', '...b...'][y - c0 - 3]![x - cx - 1] === '.' ? c : a.base)); on(cx + 2, c0 + 4, 1, 1, a.glint); break
     case 'ninja': for (let j = 0; j < 7; j += 1) { on(cx - 5 + j * 0.8, c0 + j, 2, 1, m.light); on(cx + 3 - j * 0.8, c0 + j, 2, 1, m.deep) } on(L, low - 5, g.bw, 3, a.base); on(L, low - 3, g.bw, 1, a.shade); on(cx - 2, low - 5, 4, 3, a.light); break
     case 'jacket': collar(WHITE, 7, 2); on(cx - 4, c0, 2, 3, m.shade); on(cx + 2, c0, 2, 3, m.deep); on(cx - 0.5, c0 + 2, 1, g.bh, m.deep); on(L, low - 2, g.bw, 2, m.shade); on(cx + 2, c0 + 4, 4, 1, a.shade); on(cx + 2, c0 + 5, 3, 1, a.light); on(cx + 3, c0 + 6, 1, 1, a.light); break
-    default: break
+    default: WORN[p.outfit]?.trunk({ all, b, cx, neck, c0, L, low, on, collar })
   }
   if (p.extra === 'straps') { on(L + 2, neck, 3, g.bh * 0.8, a.base); on(L + g.bw - 5, neck, 3, g.bh * 0.8, a.shade) }
   if (p.outfit === 'hero') on(L, neck, g.bw, 2, a.base)
   if (p.mark === 'stars') for (const [x, y] of [[-5, 8], [4, 5], [-1, 11]] as const) { on(cx + x - 1, neck + y, 3, 1, '#efc65a'); on(cx + x, neck + y - 1, 1, 3, '#efc65a') }
   pix.put(edge(b, true), 0, 0)
 }
-const isBareArm = (p: Person) => ['tee', 'hawaii', 'dress', 'hivis'].includes(p.outfit)
-const sleeve = (all: All) => (isRobot(all.p.kind) ? metalOf(all.p) : all.p.outfit === 'overalls' || all.p.outfit === 'apron' ? all.n : isBareArm(all.p) ? all.s : all.m)
+const isBareArm = (p: Person) => ['tee', 'hawaii', 'dress', 'hivis', 'jersey', 'farm'].includes(p.outfit)
+const sleeve = (all: All) => WORN[all.p.outfit]?.sleeve?.(all) ?? (isRobot(all.p.kind) ? metalOf(all.p) : all.p.outfit === 'overalls' || all.p.outfit === 'apron' ? all.n : isBareArm(all.p) ? all.s : all.m)
 function palm(b: Pix, all: All, x: number, y: number) {
   const { p, s } = all
   const k = metalOf(p)
@@ -120,18 +122,6 @@ function arm(pix: Pix, all: All, pts: readonly (readonly [number, number])[], ha
 }
 
 // ---- the head
-function eyes(b: Pix, all: All, cx: number, y: number, mood: Mood) {
-  const { p, g } = all, isDark = !isRobot(p.kind) && !isPerson(p.kind) && hsl(p.skin)[2] < 0.38, ink = isRobot(p.kind) ? LED : isDark && mood !== 'calm' ? '#17101f' : INK, look = isRobot(p.kind) ? 'dot' : isDark || p.kind === 'frog' ? 'wide' : p.eyes
-  if (p.kind === 'column') { b.oval(cx, y + 2.5, 5, 5, '#232738'); if (mood === 'asleep') b.rect(cx - 3, y + 3, 6, 1, ink); else if (mood === 'happy') b.rect(cx - 3, y + 2, 6, 1, ink).set(cx - 4, y + 3, ink).set(cx + 3, y + 3, ink); else b.oval(cx, y + 2.5, 3, 3, ink).rect(cx - 1, y + 2, 2, 2, '#232738').set(cx - 2, y + 1, '#ffffff'); return }
-  for (const side of [-1, 1]) {
-    const x = cx + side * g.gap
-    if (mood === 'asleep') b.set(x - 2, y + 2, ink).rect(x - 1, y + 3, 2, 1, ink).set(x + 1, y + 2, ink)
-    else if (mood === 'happy') b.set(x - 2, y + 2, ink).rect(x - 1, y + 1, 2, 1, ink).set(x + 1, y + 2, ink)
-    else if (look === 'dot') b.rect(x - 1, y, 2, 4, ink)
-    else if (look === 'big') b.box(x - 2, y - 1, 4, 5, ink, 1).set(x - 1, y, '#ffffff')
-    else b.box(x - 2, y - 1, 5, 5, '#ffffff', 1).rect(x, y, 2, 3, INK)
-  }
-}
 function head(pix: Pix, all: All, cx: number, neck: number, mood: Mood) {
   const { p, g, s } = all, top = topOf(g, neck), x0 = Math.round(cx - g.hw / 2), b = new Pix(pix.w, pix.h), y = top + g.eye, my = top + g.mouth, lip = isRobot(p.kind) ? LED : s.deep
   const put = (q: Pix, isOpen = false) => pix.put(edge(q, isOpen), 0, 0), own = OWN[p.kind]; if (own) { own.head(pix, all, cx, top, mood); return }
@@ -206,21 +196,7 @@ function beard(pix: Pix, all: All, cx: number, neck: number) {
 }
 
 // ---- the rare ones: each kind has parts of its own in place of the common ones
-type Own = {
-  head: (pix: Pix, all: All, cx: number, top: number, mood: Mood) => void
-  back?: (pix: Pix, all: All, cx: number, neck: number, hasLegs: boolean) => void
-  legs?: (pix: Pix, all: All, cx: number, base: number, frame: 0 | 1) => void
-  trunk?: (pix: Pix, all: All, cx: number, neck: number) => void
-  lap?: (pix: Pix, all: All) => void
-}
-const layer = (pix: Pix, draw: (b: Pix) => void, isOpen = false) => { const b = new Pix(pix.w, pix.h); draw(b); pix.put(edge(b, isOpen), 0, 0) }
-// A free shape, lit from the left: half says how far row j goes to each side.
-function shape(b: Pix, cx: number, y: number, h: number, half: (j: number) => number, c: Tone) {
-  for (let j = 0; j < h; j += 1) { const k = half(j), x = Math.round(cx - k), w = Math.round(k * 2); b.rect(x, y + j, w, 1, c.base); if (w > 7) b.rect(x, y + j, 2, 1, c.light).rect(x + w - 3, y + j, 3, 1, c.shade) }
-}
-const arch = (r: number, wide: number) => (j: number) => (j < r ? wide * Math.sqrt(1 - ((r - j - 0.5) / r) ** 2) : wide)
-const COAL = t('#3a3547', 0.8), IVORY = t('#efe3c8', 0.75), BLOOM = t(PINK, 0.8).base
-const stride = (frame: 0 | 1, side: number) => (frame === 1 && side > 0 ? 2 : 0)
+const COAL = t('#3a3547', 0.8), IVORY = t('#efe3c8', 0.75)
 
 const OWN: Partial<Record<Kind, Own>> = {
   ghost: {
@@ -314,6 +290,7 @@ const OWN: Partial<Record<Kind, Own>> = {
       layer(pix, b => { ball(b, cx, top + 12, 3, 2.4, t('#dd9aa0', 0.8)); for (let j = 0; j < 8; j += 1) b.rect(cx - 1 - (j >> 2), top - 5 + j, 2 + (j >> 2) * 2, 1, j % 3 === 2 ? a.shade : a.light); b.rect(cx - 2, top + 3, 4, 3, '#cfe3e4').rect(cx - 2, top + 3, 2, 1, '#ffffff') })
     },
   },
+  ...BEASTS, ...STRANGERS,
 }
 // A cloth round the whole head: only the eyes are free. The knot of the band is at the right.
 function hood(b: Pix, all: All, cx: number, top: number) {
@@ -343,9 +320,11 @@ function stern(pix: Pix, all: All, cx: number, top: number) {
 }
 
 // ---- hats and extras
-function hat(pix: Pix, all: All, cx: number, neck: number) {
+const NARROW: Partial<Record<Kind, number>> = { cat: 9, bear: 5, fox: 9, pig: 6 }
+function hat(pix: Pix, all: All, cx: number, neck: number, frame: 0 | 1) {
   const { p, g, a } = all; if (p.hat === 'none') return
-  const b = new Pix(pix.w, pix.h), top = topOf(g, neck), c = t(p.hatColor, 0.9), w = Math.min(24, p.kind === 'cat' ? g.hw - 9 : p.kind === 'bear' ? g.hw - 5 : g.hw) + (isPerson(p.kind) ? 2 : 0), x = Math.round(cx - w / 2)
+  // The eyes of a capybara are high up, so a hat only sits on top.
+  const b = new Pix(pix.w, pix.h), top = topOf(g, neck) - (p.kind === 'capybara' ? 2 : 0), c = t(p.hatColor, 0.9), w = Math.min(24, g.hw - (NARROW[p.kind] ?? 0)) + (isPerson(p.kind) ? 2 : 0), x = Math.round(cx - w / 2)
   if (p.hat === 'beanie') { b.box(x, top - 5, w, 9, c.base, 4).rect(x + 4, top - 4, w * 0.35, 1, c.glint).rect(x + w - 4, top - 2, 3, 5, c.shade); slab(b, x - 1, top + 1, w + 2, 4, c, 1); for (let i = 1; i < w; i += 3) b.rect(x + i, top + 2, 1, 2, c.shade); ball(b, cx, top - 6, 3, 2.6, t(WHITE, 0.5)) }
   if (p.hat === 'cap') { b.box(x, top - 4, w, 8, c.base, 3).rect(x + 3, top - 4, w * 0.4, 1, c.glint).rect(x + w - 4, top - 2, 3, 5, c.shade).rect(cx - 2, top - 2, 4, 4, WHITE); slab(b, x - 4, top + 3, Math.round(w * 0.75), 3, t(c.shade, 0.8), 1) }
   if (p.hat === 'nonla') { const k = t('#e6c98a'), half = Math.max(13, g.hw / 2 + 4); for (let j = 0; j < 11; j += 1) { const r = 1 + (j / 10) * half; b.rect(Math.round(cx - r), top - 7 + j, Math.round(r * 2), 1, j % 3 === 2 ? k.shade : k.base).rect(Math.round(cx - r), top - 7 + j, Math.round(r * 0.7), 1, j % 3 === 2 ? k.base : k.light) } b.rect(Math.round(cx - half) - 1, top + 4, Math.round(half * 2) + 2, 1, k.deep) }
@@ -366,10 +345,12 @@ function hat(pix: Pix, all: All, cx: number, neck: number) {
   if (p.hat === 'hood') hood(b, all, cx, top)
   if (p.hat === 'wizard') cone(b, all, cx, top)
   if (p.hat === 'shine') shine(pix, cx, top)
+  TOPS[p.hat]?.(b, { pix, all, cx, top: p.kind === 'column' ? top - 2 : top, w, x, c, frame })
   pix.put(edge(b, false), 0, 0)
 }
 function extra(pix: Pix, all: All, cx: number, neck: number, mood: Mood) {
   const { p, g, a } = all, top = topOf(g, neck), y = top + g.eye, chin = Math.max(top + g.hh - 1, neck), b = new Pix(pix.w, pix.h), w = Math.min(g.bw + 2, g.hw), x = Math.round(cx - w / 2)
+  WORN[p.outfit]?.front?.(pix, all, cx, chin, neck, mood)
   if (p.extra === 'glasses') { const c = p.isOld ? GOLD : '#4a3a4e'; for (const side of [-1, 1]) { const q = cx + side * g.gap; pix.rect(q - 3, y - 2, 6, 1, c).rect(q - 3, y + 4, 6, 1, c).rect(q - 4, y - 1, 1, 5, c).rect(q + 3, y - 1, 1, 5, c) } pix.rect(cx - g.gap + 4, y, Math.max(1, g.gap * 2 - 8), 1, c) }
   if (p.extra === 'shades') { for (const s of [-1, 1]) pix.box(cx + s * g.gap - 4, y - 1, 8, 5, '#2a2636', 1).rect(cx + s * g.gap - 2, y, 2, 1, '#8a86a8'); pix.rect(cx - 1, y, 2, 1, '#2a2636') }
   if (p.extra === 'moustache') { const c = isPerson(p.kind) && p.hair !== 'bald' ? t(p.hairColor).base : '#4a3530', my = top + g.mouth; pix.rect(cx - 5, my - 2, 10, 2, c).rect(cx - 6, my - 1, 2, 2, c).rect(cx + 4, my - 1, 2, 2, c) }
@@ -390,12 +371,13 @@ function figure(pix: Pix, all: All, cx: number, neck: number, mood: Mood, { base
   const { g } = all, half = g.bw / 2
   behind(pix, all, cx, neck, base !== undefined); if (base !== undefined) legs(pix, all, cx, base, frame)
   torso(pix, all, cx, neck)
+  if (base !== undefined && g.leg > 4 && !['bird', 'column'].includes(all.p.kind)) WORN[all.p.outfit]?.skirt?.(pix, all, cx, neck + g.bh, base)
   if (load === 'none') { const len = Math.min(12, g.bh - 2); for (const s of [-1, 1]) arm(pix, all, [[Math.round(cx + s * (half + 0.5)), neck + 3], [Math.round(cx + s * (half + 2)), neck + 3 + len + (frame && s > 0 ? -2 : 0)]]) }
   if (load === 'wide' || load === 'small') { const out = load === 'wide' ? SPREAD.wide : Math.min(18, Math.round(Math.max(half, g.hw / 2)) + 4); for (const s of [-1, 1]) arm(pix, all, [[Math.round(cx + s * half), neck + 4], [cx + s * out, Math.round((neck + reach) / 2) + 2], [cx + s * SPREAD[load], reach + 3]], false) }
   const [hx, hy] = [cx + tilt, neck + Math.abs(tilt) + dip]
-  head(pix, all, hx, hy, mood); hair(pix, all, hx, hy); beard(pix, all, hx, hy); extra(pix, all, hx, hy, mood); hat(pix, all, hx, hy)
+  head(pix, all, hx, hy, mood); hair(pix, all, hx, hy); beard(pix, all, hx, hy); extra(pix, all, hx, hy, mood); hat(pix, all, hx, hy, frame)
 }
-const shoe = ({ p, s }: All) => (isPerson(p.kind) ? t('#4a3a44', 0.7) : s)
+const shoe = (all: All) => WORN[all.p.outfit]?.foot?.(all) ?? (isPerson(all.p.kind) ? t('#4a3a44', 0.7) : all.s)
 
 const HIDDEN = 35
 // The upper part of someone at a desk or on a sofa. Whoever is too tall for the picture sits lower.
@@ -408,7 +390,7 @@ export function bust(p: Person, mood: Mood): Pix {
 }
 export function knees(p: Person): Pix {
   const all = dressed(p), pix = new Pix(40, 12), own = OWN[p.kind]?.lap; if (own) { own(pix, all); return edge(pix) }
-  for (const s of [-1, 1]) { slab(pix, 20 + s * 5 - 3, 1, 6, 6, t(p.legs, 0.8), 1); slab(pix, 20 + s * 5 - 4, 6, 8, 3, shoe(all), 1) }
+  for (const s of [-1, 1]) { slab(pix, 20 + s * 5 - 3, 1, 6, 6, WORN[p.outfit]?.legs?.(all) ?? t(p.legs, 0.8), 1); slab(pix, 20 + s * 5 - 4, 6, 8, 3, shoe(all), 1) }
 
   return edge(pix)
 }

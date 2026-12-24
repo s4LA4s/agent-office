@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import { APART, handsOf, lookOf, pairActs, pickPair, soloAct, toyOf } from '../window/acts'
 import type { Act, Pair } from '../window/acts'
+import { isCarried } from '../window/uses'
 
 const diceOf = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 const ALL = Object.keys(APART) as Pair[]
@@ -50,4 +51,15 @@ test('every play shows something, on both sides, and ends', () => {
     expect([what, acts[0].gap, acts[1].gap, acts[0].with, acts[1].with]).toEqual([what, APART[what], -APART[what], 'y', 'x'])
   }
   expect(lookOf(soloAct('use', 5, { emote: 'coffee', load: 'small' }))).toMatchObject({ emote: 'coffee', load: 'small', isHidden: false })
+})
+
+test('who rides is painted by the ride and not where it began; who looks on stays there', () => {
+  const on = (prop: string, place: number) => soloAct('use', 20, { emote: 'star', prop, place })
+  for (const id of ['ware/wheel', 'ware/carousel', 'ware/swing']) expect([id, isCarried(on(id, 0)), lookOf(on(id, 1))]).toMatchObject([id, true, { isHidden: true, emote: null }])
+  expect([isCarried(on('ware/wheel', 3)), lookOf(on('ware/wheel', 3)).isHidden, isCarried(on('ware/pool', 0)), isCarried(null)]).toEqual([false, false, false, false])
+})
+
+test('on the trampoline they jump high and come down again; who looks on does not', () => {
+  const hops = (place: number) => Array.from({ length: 60 }, (_, i) => lookOf(at(soloAct('use', 20, { prop: 'ware/trampoline', place }), 3 + i / 30)).hop)
+  expect([Math.max(...hops(0)) > 12, Math.min(...hops(0)) < 2, Math.max(...hops(2)) < 1]).toEqual([true, true, true])
 })

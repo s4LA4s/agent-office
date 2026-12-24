@@ -9,6 +9,7 @@ import { seatAt } from './solids'
 import type { Seat } from './solids'
 import { DAZE, LANE, everyone, isHeld, pickUp, putDown, turned } from './world'
 import type { Bay, Spot, Walker } from './world'
+import { isCarried } from './uses'
 
 // Everybody the person can pick up. It is only play: nothing here reaches the records.
 export type Body = { kind: 'guest'; who: Guest } | { kind: 'worker'; who: Walker; bay: Bay } | { kind: 'cat'; who: Cat }
@@ -32,7 +33,8 @@ export const bodiesOf = (bays: readonly Bay[], guests: readonly Guest[], cat: Ca
   [
     ...(cat === null ? [] : [{ kind: 'cat' as const, who: cat }]),
     ...bays.flatMap(bay => [bay.lead, ...bay.helpers.values()].filter(who => !who.isLeaving).map(who => ({ kind: 'worker' as const, who, bay }))),
-    ...guests.map(who => ({ kind: 'guest' as const, who })),
+    // Nobody is where a ride took them away from.
+    ...guests.filter(who => !isCarried(who.act)).map(who => ({ kind: 'guest' as const, who })),
   ].filter(({ who }) => !isHeld(who))
 
 export const spotOfBody = (body: Body): Spot =>

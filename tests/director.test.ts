@@ -26,5 +26,5 @@ test('every character of the office can be the director: each special one once, 
   expect(new Set(SPECIAL.map(one => one.id)).size).toBe(SPECIAL.length)
   expect(new Set(SPECIAL.map(one => one.person)).size).toBe(SPECIAL.length)
   const kinds = new Set(Array.from({ length: 300 }, (_, face) => personFor(face).kind))
-  expect(kinds.size).toBeGreaterThan(15)
+  expect(kinds.size).toBeGreaterThan(22)
 })

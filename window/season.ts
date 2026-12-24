@@ -1,30 +1,34 @@
-// Christmas and Tet: what the shared rooms and some of the people wear in those weeks.
+// The feasts: when they are, and what the shared rooms and some of the people wear then. The pictures of Christmas and Tet are here, the others in feasts.ts.
 import { Pix, ball, bar, slab, tone } from '../hooks/people/brush'
 import type { Tone } from '../hooks/people/brush'
 import { speck } from '../hooks/people/kit'
 import { hasBareTop } from '../hooks/people/roll'
 import type { Hat, Person } from '../hooks/people/roll'
-import { GOLD, RED, STRAW, WALNUT, lay, pot } from './kits'
-import type { Draw } from './kits'
+import { GOLD, RED, STRAW, WALNUT, lay, pot } from './kitparts'
+import type { Draw } from './kitparts'
+import { FEASTS, MIDDLES, NAILS, swag } from './feasts'
 import { LEAF, leafAt } from './room'
 
-export type Season = 'noel' | 'tet'
-type Beat = 0 | 1
-export type Decor = { tree: (beat: Beat) => Pix; gifts: () => Pix; garland: (beat: Beat) => Pix; door: () => Pix }
+export type Season = 'noel' | 'tet' | 'halloween' | 'trungthu' | 'valentine'
+export type Beat = 0 | 1
+export type Decor = { tree: (beat: Beat) => Pix; gifts: (beat: Beat) => Pix; garland: (beat: Beat) => Pix; door: () => Pix }
 
 const LUNAR = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' })
 
 export function seasonOf(date: Date): Season | null {
   const [month, day] = [date.getMonth() + 1, date.getDate()]
   if ((month === 12 && day >= 10) || (month === 1 && day <= 2)) return 'noel'
-  // The new year of 2027 is 6 February, but Intl says the 7th. So its seventh day is one day too late.
-  if (date.toDateString() === 'Sat Feb 13 2027') return null
+  if ((month === 10 && day >= 25) || (month === 11 && day === 1)) return 'halloween'
   const parts = LUNAR.formatToParts(date)
   const lunar = (type: 'month' | 'day') => parts.find(part => part.type === type)?.value
   // A leap month has a name such as 12bis.
-  if (lunar('month') === '12') return Number(lunar('day')) >= 20 ? 'tet' : null
+  const at = Number(lunar('day'))
+  // The new year of 2027 is 6 February, but Intl says the 7th. So its seventh day is one day too late.
+  const isLate = date.toDateString() === 'Sat Feb 13 2027'
+  if ((lunar('month') === '12' && at >= 20) || (lunar('month') === '1' && at <= 7 && !isLate)) return 'tet'
+  if (lunar('month') === '8' && at >= 8 && at <= 16) return 'trungthu'
 
-  return lunar('month') === '1' && Number(lunar('day')) <= 7 ? 'tet' : null
+  return month === 2 && day >= 10 && day <= 14 ? 'valentine' : null
 }
 
 const FIR = tone('#4f7d5b')
@@ -83,10 +87,6 @@ const box = (x: number, y: number, w: number, h: number, c: Tone, band: Tone): D
 }
 const bow = (cx: number, y: number, c: Tone): Draw => pix => pix.rows(cx - 5, y, ['.ll....bb..', 'lbbl..bbss.', 'lbsblbbssb.', '.bbbldsbb..', '...bbdss...'], { l: c.light, b: c.base, s: c.shade, d: c.deep })
 const tails = (cx: number, y: number, c: Tone): Draw => pix => pix.rows(cx - 4, y, ['..bb.ss..', '..bb.ss..', '.lb...ss.', '.lb...ss.', 'lb.....ss', 'l.......s'], { l: c.light, b: c.base, s: c.shade })
-
-// The nails are beside the clock and the middle of the door, and nothing but the string crosses the seam.
-const [NAILS, MIDDLES] = [[56, 142, 228, 314], [13, 99, 185, 271]]
-const swag = (x: number, high: number, sag: number) => high + sag * (1 - ((((x + 30) % 86) / 86) * 2 - 1) ** 2)
 
 const fir: Draw = pix => {
   for (let x = 0; x < 344; x += 1) {
@@ -215,11 +215,12 @@ export const DECOR: Record<Season, Decor> = {
     garland: () => garland(thread, ...NAILS.map(lantern), ...MIDDLES.map(spray), ...MIDDLES.flatMap(x => [tassel(x + 22), tassel(x + 65)]))(),
     door: door(lucky),
   },
+  ...FEASTS,
 }
 
-const HAT: Record<Season, Hat> = { noel: 'santa', tet: 'khanxep' }
-const COLORS: Record<Season, readonly string[]> = { noel: ['#b8443d'], tet: ['#3f5688', '#a3443f'] }
-const dressed = { noel: new WeakMap<Person, Person>(), tet: new WeakMap<Person, Person>() }
+const HAT: Record<Season, Hat> = { noel: 'santa', tet: 'khanxep', halloween: 'witch', trungthu: 'bunny', valentine: 'hearts' }
+const COLORS: Record<Season, readonly string[]> = { noel: ['#b8443d'], tet: ['#3f5688', '#a3443f'], halloween: ['#4b4468', '#8a5a34'], trungthu: ['#efe6da', '#d9b3a6'], valentine: ['#c4586a'] }
+const dressed: Record<Season, WeakMap<Person, Person>> = { noel: new WeakMap(), tet: new WeakMap(), halloween: new WeakMap(), trungthu: new WeakMap(), valentine: new WeakMap() }
 
 // Three in seven of those who have a place for a hat, which is one in three of all.
 export function festive(person: Person, season: Season | null): Person {

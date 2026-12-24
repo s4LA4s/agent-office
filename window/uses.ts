@@ -1,14 +1,17 @@
 import type { Load } from '../hooks/people/crowd'
-import type { Held } from './acts'
+import type { Act, Held } from './acts'
 import type { Emote } from './fx'
 import type { Prop } from './props'
 import type { Bay, Spot } from './world'
 
+// How long the two that go round take for one turn, in seconds: who gets in below or in front gets out there too.
+export const TURNS = { wheel: 34, carousel: 19 }
+
 // What strollers can do with a thing: where they stand for it, and what is seen of it. Two can play at a table, and others look on.
-// isDance: they move as those who dance with each other do.
-type How = { emote: Emote; load?: Load; held?: Held; isDance?: boolean }
+// isDance: they move as those who dance with each other do. isRide: the thing carries them, and the fair paints them there: see rides.ts. lasts: how many seconds it takes, when that is always the same.
+type How = { emote: Emote; load?: Load; held?: Held; isDance?: boolean; isRide?: boolean; lasts?: number }
 export type Place = Spot & { isFacingLeft: boolean; isWatching: boolean }
-export type Use = Required<Omit<How, 'held'>> & { id: string; held: Held | null; places: Place[]; prop: Prop }
+export type Use = Required<Omit<How, 'held' | 'isRide' | 'lasts'>> & Pick<How, 'lasts'> & { id: string; held: Held | null; places: Place[]; prop: Prop }
 
 const READ: How = { emote: 'book', load: 'small' }
 const DRINK: How = { emote: 'coffee', held: 'cup' }
@@ -20,12 +23,19 @@ const THINGS: Record<string, How> = {
   popcorn: { emote: 'star', held: 'cup' }, piano: { emote: 'music' }, pool: { emote: 'ball' }, pingpong: { emote: 'ball' }, ballpit: { emote: 'laugh', load: 'wide' }, statue: { emote: 'cool' },
   bunch: { emote: 'heart' }, snacks: { emote: 'coin' }, canbooth: { emote: 'star', load: 'wide' }, tent: { emote: 'question' }, crystal: { emote: 'idea' }, striker: { emote: 'star', load: 'wide' }, food: { emote: 'coffee', held: 'cup' },
   speaker: { emote: 'music', isDance: true }, pond: { emote: 'laugh', load: 'wide' }, donate: { emote: 'coin' }, photo: { emote: 'laugh' }, dance: { emote: 'music', isDance: true },
+  icecream: { emote: 'heart', held: 'cup' }, campfire: { emote: 'laugh' }, telescope: { emote: 'idea' }, photobooth: { emote: 'laugh', load: 'wide' }, swing: { emote: 'heart', isRide: true, lasts: 24 }, trampoline: { emote: 'laugh', load: 'wide' },
+  koi: { emote: 'heart' }, dancepad: { emote: 'music', isDance: true }, carousel: { emote: 'laugh', isRide: true, lasts: 2 * TURNS.carousel }, wheel: { emote: 'cool', isRide: true, lasts: TURNS.wheel },
+  barrow: WATER, flowerbed: WATER, flowerrows: WATER, topiary: { emote: 'laugh' }, birdbath: { emote: 'heart' }, cherry: { emote: 'heart' },
 }
 // The corner and the side table of each decoration, in the order of KITS.
 const KITS: readonly { corner: How; side: How }[] = [
   { corner: WATER, side: { emote: 'music' } }, { corner: DRINK, side: { emote: 'cool' } }, { corner: READ, side: { emote: 'question' } }, { corner: WATER, side: WATER },
   { corner: { emote: 'game' }, side: DRINK }, { corner: { emote: 'cool' }, side: { emote: 'ball' } }, { corner: { emote: 'idea' }, side: { emote: 'gift' } }, { corner: WATER, side: WATER },
+  { corner: { emote: 'cool' }, side: { emote: 'question' } }, { corner: { emote: 'idea' }, side: { emote: 'heart' } }, { corner: { emote: 'cool' }, side: DRINK }, { corner: WATER, side: { emote: 'coin' } },
+  { corner: { emote: 'cool' }, side: { emote: 'star' } }, { corner: { emote: 'heart' }, side: { emote: 'heart' } }, { corner: { emote: 'music' }, side: { emote: 'music', isDance: true } }, { corner: DRINK, side: { emote: 'cool' } },
 ]
+// Whether somebody is carried now. Who only looks on is not.
+export const isCarried = (act: Act | null): boolean => act?.prop != null && THINGS[partOf(act.prop)]?.isRide === true && PLACES[partOf(act.prop)]?.[act.place]?.[3] !== true
 // Where they stand for a thing of the fair: from its middle and its base, and which way they look. The first ones play, a true at the end stands for who looks on.
 // Behind a table, so that nobody is cut by the edge of a narrow window.
 const PLACES: Record<string, readonly (readonly [x: number, y: number, isFacingLeft: boolean, isWatching?: true])[]> = {
@@ -35,6 +45,10 @@ const PLACES: Record<string, readonly (readonly [x: number, y: number, isFacingL
   piano: [[-24, 14, false], [-3, 15, false, true]], dance: [[-22, -16, false], [8, -14, true], [-7, -5, false], [23, -5, true]],
   pool: [[-26, -27, false], [26, -27, true], [47, -4, true, true], [58, 6, true, true]], pond: [[-15, -25, false], [15, -25, true]], donate: [[-25, 5, false]], cattree: [[-5, 9, false]],
   ballpit: [[-13, -8, false], [13, -8, true], [-47, 4, false, true]], statue: [[22, 6, true]], photo: [[25, 7, true]],
+  icecream: [[27, 6, true], [42, 10, true, true]], campfire: [[-10, -14, false], [10, -14, true]], telescope: [[-16, 4, false]], photobooth: [[28, 6, true], [42, 10, true, true]], swing: [[-9, -4, false], [9, -4, true]],
+  trampoline: [[-10, -11, false], [11, -10, true], [36, 4, true, true]], koi: [[-15, -26, false], [9, -26, true]], dancepad: [[-11.5, -7, false], [11.5, -7, true], [-35, 4, false, true]],
+  carousel: [[-12, 6, false], [4, 6, true], [20, 6, true], [48, 8, true, true]], wheel: [[-16, 7, false], [0, 7, false], [16, 7, true], [-38, 9, false, true]],
+  barrow: [[27, 5, true]], flowerbed: [[-28, 4, false]], flowerrows: [[41, 4, true]], topiary: [[23, 5, true]], cherry: [[27, 8, true]],
 }
 
 const partOf = (id: string) => id.slice(id.lastIndexOf('/') + 1).split(':')[0]!

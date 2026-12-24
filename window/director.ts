@@ -1,5 +1,5 @@
 import { bust } from '../hooks/people/crowd'
-import { BOSS, COURIER, RARE } from '../hooks/people/rare'
+import { BOSS, CHEF, COURIER, PILOT, PROFESSOR, RARE, SINGER } from '../hooks/people/rare'
 import { personOf } from '../hooks/people/roll'
 import type { Person } from '../hooks/people/roll'
 import { KEEPER, LIBRARIAN } from './suiteart'
@@ -14,6 +14,10 @@ export const SPECIAL: readonly { id: string; name: Text; person: Person }[] = [
   { id: 'courier', name: 'Shipper', person: COURIER },
   { id: 'keeper', name: 'Mèo bán hàng', person: KEEPER },
   { id: 'librarian', name: 'Cú thủ thư', person: LIBRARIAN },
+  { id: 'chef', name: 'Đầu bếp', person: CHEF },
+  { id: 'pilot', name: 'Phi công', person: PILOT },
+  { id: 'professor', name: 'Giáo sư', person: PROFESSOR },
+  { id: 'singer', name: 'Ca sĩ', person: SINGER },
   ...RARE.map(({ id, name, person }) => ({ id, name, person })),
 ]
 const CROWD = 10_000

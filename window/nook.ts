@@ -29,7 +29,8 @@ export function newShop(root: HTMLElement, does: Does) {
   })
   const cards = GOODS.map(({ id, name, price, about }) => {
     const [card, picture, buy] = [make('div', 'ware'), make('button', 'shown'), make('button', 'wide')]
-    picture.append(nodeOf(WARES[id].picture(0), 1))
+    // What is larger than the card is shown at half its size.
+    picture.append(nodeOf(WARES[id].picture(0), WARES[id].h > 100 ? 0.5 : 1))
     buy.type = picture.type = 'button'
     picture.setAttribute('aria-label', tr(name))
     picture.onclick = () => does.find(id)

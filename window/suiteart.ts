@@ -3,8 +3,8 @@ import { Pix, ball, bar, hex, hsl, slab, tone } from '../hooks/people/brush'
 import type { Tone } from '../hooks/people/brush'
 import { speck } from '../hooks/people/kit'
 import type { Person } from '../hooks/people/roll'
-import { GOLD, RED, WALNUT, lay } from './kits'
-import type { Draw } from './kits'
+import { GOLD, RED, WALNUT, lay } from './kitparts'
+import type { Draw } from './kitparts'
 import { BRASS, LEAF, METAL, PAPER, SPINES, WOOD, between, leafAt } from './room'
 
 type Beat = 0 | 1

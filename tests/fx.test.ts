@@ -6,6 +6,7 @@ import type { Pix } from '../hooks/people/kit'
 import { ADVISOR_LOOK, personOf } from '../hooks/people/roll'
 import { CLOUD, cloud, coin, cup, dizzy, emote, envelope, football, mouse, pizza, slice, snowball, ufo, wateringCan } from '../window/fx'
 import type { Emote } from '../window/fx'
+import { drum, legs, lionBody, lionHead, penguin } from '../window/parade'
 import { bubble, shape } from '../window/signs'
 import type { Sign } from '../window/signs'
 
@@ -28,6 +29,11 @@ const THINGS: Record<string, { size: [number, number]; frames: Pix[] }> = {
   football: { size: [14, 14], frames: BEATS.map(football) },
   'watering can': { size: [26, 20], frames: [wateringCan()] },
   cup: { size: [12, 12], frames: [cup()] },
+  'head of the lion': { size: [56, 58], frames: [lionHead(false, false), lionHead(true, false), lionHead(false, true), lionHead(true, true)] },
+  'body of the lion': { size: [124, 48], frames: TURNS.map(lionBody) },
+  drum: { size: [36, 27], frames: BEATS.map(drum) },
+  'penguin that walks': { size: [18, 22], frames: (['a', 'b', 'still'] as const).map(penguin) },
+  'penguin on its belly': { size: [28, 15], frames: [penguin('slide')] },
 }
 const look = (pix: Pix) => pix.dots.join()
 const columns = ({ w, dots }: Pix) => { const xs = dots.flatMap((color, i) => (color ? [i % w] : [])); return [Math.min(...xs), Math.max(...xs)] as const }
@@ -109,5 +115,5 @@ test('only the lights of the saucer change', () => {
 })
 
 test('what lies or runs on the floor reaches the last row', () => {
-  for (const { w, dots } of [pizza(false), pizza(true), mouse(0), mouse(1), football(0), football(1), wateringCan(), cup()]) expect(dots.slice(-w).some(Boolean)).toBe(true)
+  for (const { w, dots } of [pizza(false), pizza(true), mouse(0), mouse(1), football(0), football(1), wateringCan(), cup(), legs(0, 0), legs(1, 0), legs(2, 1), penguin('a'), penguin('b'), penguin('slide')]) expect(dots.slice(-w).some(Boolean)).toBe(true)
 })

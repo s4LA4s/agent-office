@@ -29,6 +29,7 @@ test('every ware has a price and a name of its own, dearer ones come later, and 
   expect(GOODS.map(one => one.price)).toEqual(GOODS.map(one => one.price).sort((a, b) => a - b))
   expect(GOODS[0]!.price).toBeLessThan(PAY.start + 5 * PAY.turn)
   expect(TREATS.every(({ price }) => price < GOODS[0]!.price)).toBe(true)
+  expect(TREATS.map(one => one.price)).toEqual(TREATS.map(one => one.price).sort((a, b) => a - b))
 })
 
 test('what is put away and brought out again is still owned', () => {
@@ -41,7 +42,7 @@ test('the first meeting is worth something, a rare one more, and the book knows 
   const start = readPurse(null)
   const [frog, ghost] = [meet(start, 'frog')!, meet(start, 'ghost')!]
   expect([frog.coins, ghost.coins, meet(frog.purse, 'frog')!.coins, meet(frog.purse, 'frog')!.purse.met.frog, meet(start, 'nobody')]).toEqual([PAY.met, PAY.rare, 0, 2, null])
-  expect([BOOK.length, new Set(BOOK.map(one => one.id)).size, new Set(BOOK.map(one => one.name)).size]).toEqual([29, 29, 29])
+  expect([BOOK.length, new Set(BOOK.map(one => one.id)).size, new Set(BOOK.map(one => one.name)).size]).toEqual([50, 50, 50])
 })
 
 test('a purse that was kept wrongly does not break the shop', () => {

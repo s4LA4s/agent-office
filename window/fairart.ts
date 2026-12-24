@@ -2,28 +2,28 @@
 import { Pix, ball, bar, slab, tone } from '../hooks/people/brush'
 import type { Tone } from '../hooks/people/brush'
 import { speck } from '../hooks/people/kit'
-import { WALNUT, lay } from './kits'
-import type { Draw } from './kits'
+import { WALNUT, lay } from './kitparts'
+import type { Draw } from './kitparts'
 import { METAL, WOOD, between } from './room'
 
 type Beat = 0 | 1
 
-const BRICK = tone('#b8543f', 0.9)
-const CREAM = tone('#ecdcbc', 0.8)
-const ORANGE = tone('#dd8c46', 0.9)
-const TEAL = tone('#4f908c', 0.9)
-const PLUM = tone('#6b4d6b', 0.8)
-const PINE = tone('#b98352', 0.9)
-const ROSE = tone('#cf8486', 0.9)
-const HONEY = tone('#e0b04e', 0.9)
-const BLUE = tone('#5f87a6', 0.9)
-const LIT = '#ffdf94'
-const NIGHT = '#2a2440'
+export const BRICK = tone('#b8543f', 0.9)
+export const CREAM = tone('#ecdcbc', 0.8)
+export const ORANGE = tone('#dd8c46', 0.9)
+export const TEAL = tone('#4f908c', 0.9)
+export const PLUM = tone('#6b4d6b', 0.8)
+export const PINE = tone('#b98352', 0.9)
+export const ROSE = tone('#cf8486', 0.9)
+export const HONEY = tone('#e0b04e', 0.9)
+export const BLUE = tone('#5f87a6', 0.9)
+export const LIT = '#ffdf94'
+export const NIGHT = '#2a2440'
 const OFF = '#c98a4a'
 const [LIT_EDGE, OFF_EDGE] = ['#fffbe8', '#dca866']
 
 const mixed = new Map<string, string>()
-const mix = (a: string, b: string, by: number): string => {
+export const mix = (a: string, b: string, by: number): string => {
   const key = a + b + by
   const known = mixed.get(key)
   if (known !== undefined) return known
@@ -41,14 +41,25 @@ export function blinked(pix: Pix): Pix {
   return other
 }
 
-const board = (pix: Pix, x: number, y: number, w: number, h: number, c: Tone) => pix.rect(x, y, w, h, c.base).rect(x, y, w, 1, c.glint).rect(x, y + h - 1, w, 1, c.shade)
-const postAt = (x: number, y: number, h: number, c: Tone = PINE, w = 4): Draw => pix => pix.rect(x, y, w, h, c.base).rect(x, y, 1, h, c.light).rect(x + w - 1, y, 1, h, c.shade)
-const bulb = (all: Pix, x: number, y: number, isOn = true) => all.rect(x, y, 2, 2, isOn ? LIT : OFF).set(x, y, isOn ? LIT_EDGE : OFF_EDGE)
+export const board = (pix: Pix, x: number, y: number, w: number, h: number, c: Tone) => pix.rect(x, y, w, h, c.base).rect(x, y, w, 1, c.glint).rect(x, y + h - 1, w, 1, c.shade)
+export const postAt = (x: number, y: number, h: number, c: Tone = PINE, w = 4): Draw => pix => pix.rect(x, y, w, h, c.base).rect(x, y, 1, h, c.light).rect(x + w - 1, y, 1, h, c.shade)
+export const bulb = (all: Pix, x: number, y: number, isOn = true) => all.rect(x, y, 2, 2, isOn ? LIT : OFF).set(x, y, isOn ? LIT_EDGE : OFF_EDGE)
+
+// Each picture is made once.
+const made = new Map<string, Pix>()
+export function once(name: string, make: () => Pix): Pix {
+  const known = made.get(name)
+  if (known !== undefined) return known
+  const pix = make()
+  made.set(name, pix)
+
+  return pix
+}
 
 // ---- cloth roofs
 
 // A striped roof that leans to the front, with a valance of round flaps.
-const canopy = (x: number, y: number, w: number, high: number, a: Tone, b: Tone, n: number, inset = 5): Draw => pix => {
+export const canopy = (x: number, y: number, w: number, high: number, a: Tone, b: Tone, n: number, inset = 5): Draw => pix => {
   const cx = x + w / 2
   for (let j = 0; j < high + 7; j += 1) {
     const half = w / 2 - Math.max(0, inset * (1 - j / high))
@@ -60,7 +71,7 @@ const canopy = (x: number, y: number, w: number, high: number, a: Tone, b: Tone,
     }
   }
 }
-const bulbs = (x: number, y: number, w: number, n: number): Draw => (_pix, all) => { for (let i = 0; i < n; i += 1) bulb(all, Math.round(x + ((i + 0.5) * w) / n) - 1, y, i % 3 !== 1) }
+export const bulbs = (x: number, y: number, w: number, n: number): Draw => (_pix, all) => { for (let i = 0; i < n; i += 1) bulb(all, Math.round(x + ((i + 0.5) * w) / n) - 1, y, i % 3 !== 1) }
 
 // The inside of an open booth: a warm wall that is brightest under the roof.
 const inside = (x: number, y: number, w: number, h: number, c: Tone): Draw => pix => {
@@ -401,6 +412,8 @@ export function earth(): Pix {
   return pix
 }
 
+// The end of a path and the beginning of the next one meet here.
+export const JOIN = 88
 // The next numbers are in units, as in fair.ts. bends: where the middle of the path is at some heights.
 export type Bends = readonly (readonly [y: number, x: number])[]
 export function middleAt(bends: Bends, y: number): number {
@@ -414,32 +427,45 @@ export function middleAt(bends: Bends, y: number): number {
 // A pool of light, or a handful of paper: x, y the middle, rx, ry how far it goes.
 export type Pool = readonly [x: number, y: number, rx: number, ry: number, by: number]
 export type Papers = readonly [x: number, y: number, rx: number, ry: number, n: number]
+// The stones of the path: the colour of each of its dots, and nothing beside it.
+export const pathOf = (bends: Bends) => {
+  const middles = new Map<number, number>()
+
+  return (x: number, y: number): string | null => {
+    const row = Math.floor(y / 12)
+    const middle = middles.get(row) ?? middleAt(bends, (row * 12 + 6) / 2) * 2
+    middles.set(row, middle)
+    const shift = (row * 11) % 22
+    const j = y - row * 12
+    const stone = Math.floor((x + shift) / 22)
+    // The edge of the path follows whole stones, so that it looks laid and not cut.
+    if (Math.abs(stone * 22 - shift + 11 - middle) >= 40) return null
+    const i = x + shift - stone * 22
+    const tint = speck(stone, row, 3)
+    const c = tint < 0.3 ? mix(STONE.base, STONE.shade, 0.25) : tint > 0.75 ? mix(STONE.base, STONE.light, 0.35) : STONE.base
+    const isCorner = (i < 2 && j === 0) || (i === 0 && j < 2) || (i > 18 && j === 10) || (i === 20 && j > 8)
+
+    return i === 21 || j === 11 || isCorner ? mix(STONE.base, STONE.shade, 0.85) : j === 0 ? mix(c, STONE.glint, 0.3) : c
+  }
+}
 export function land(wide: number, high: number, bends: Bends, pools: readonly Pool[], papers: readonly Papers[]): Pix {
   const pix = new Pix(wide * 2, high * 2)
-  for (let y = 0; y < pix.h; y += 1) {
-    const row = Math.floor(y / 12)
-    const shift = (row * 11) % 22
-    const middle = middleAt(bends, (row * 12 + 6) / 2) * 2
-    const j = y % 12
-    for (let x = 0; x < pix.w; x += 1) {
-      const stone = Math.floor((x + shift) / 22)
-      // The edge of the path follows whole stones, so that it looks laid and not cut.
-      if (Math.abs(stone * 22 - shift + 11 - middle) >= 40) {
-        pix.set(x, y, soil(x, y))
-        continue
-      }
-      const i = (x + shift) % 22
-      const tint = speck(stone, row, 3)
-      const c = tint < 0.3 ? mix(STONE.base, STONE.shade, 0.25) : tint > 0.75 ? mix(STONE.base, STONE.light, 0.35) : STONE.base
-      const isCorner = (i < 2 && j === 0) || (i === 0 && j < 2) || (i > 18 && j === 10) || (i === 20 && j > 8)
-      pix.set(x, y, i === 21 || j === 11 || isCorner ? mix(STONE.base, STONE.shade, 0.85) : j === 0 ? mix(c, STONE.glint, 0.3) : c)
-    }
-  }
+  const path = pathOf(bends)
+  for (let y = 0; y < pix.h; y += 1) for (let x = 0; x < pix.w; x += 1) pix.set(x, y, path(x, y) ?? soil(x, y))
+
+  return littered(lit(pix, pools), papers)
+}
+// The light of the lamps on the ground.
+export function lit(pix: Pix, pools: readonly Pool[]): Pix {
   for (const [cx, cy, rx, ry, by] of pools) for (let y = Math.floor((cy - ry) * 2); y < (cy + ry) * 2; y += 1) for (let x = Math.floor((cx - rx) * 2); x < (cx + rx) * 2; x += 1) {
     const far = ((x / 2 - cx) / rx) ** 2 + ((y / 2 - cy) / ry) ** 2
     const old = pix.get(x, y)
     if (far < 1 && old) pix.set(x, y, mix(old, WARM, far < 0.4 ? by : far < 0.72 ? by * 0.66 : by * 0.33))
   }
+
+  return pix
+}
+function littered(pix: Pix, papers: readonly Papers[]): Pix {
   for (const [k, [cx, cy, rx, ry, n]] of papers.entries()) for (let i = 0; i < n; i += 1) {
     const a = speck(i, k * 4 + 1) * 6.283
     const r = Math.sqrt(speck(i, k * 4 + 2))

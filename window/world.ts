@@ -21,7 +21,8 @@ const CONSULT = 2.6
 const KNOCK = 1.1
 const AWAKE = 5
 const HOLD = 2
-const KITS = 8
+// The first eight decorations and the later ones: whoever had one of the first eight mostly keeps it.
+const KITS = { first: 8, all: 16 }
 // A finished task is danced for so long; a call for the person runs at first, then now and then, then stands still.
 export const PARTY = 20
 const FRESH = 2 * 60_000
@@ -263,9 +264,9 @@ function direct(bay: Bay) {
 
 function newBay(room: Room, isBuilt: boolean, beside: Bay | undefined): Bay {
   const sum = hash(room.id)
-  const own = sum % KITS
-  const kit = own === beside?.kit ? (own + 1) % KITS : own
-  const bay: Bay = { id: room.id, room, kit, ownKit: kit, isMirrored: Math.floor(sum / KITS) % 2 === 1, spot: { x: 0, y: 0 }, row: 0, isPlaced: false, at: 0, size: isBuilt ? POD : 0, built: new Set(), dust: [], lead: undefined!, helpers: new Map(), handoffs: [], played: new Set(), awake: 0, party: 0, alarm: 0, isLeaving: false }
+  const own = (sum % KITS.first) + (Math.floor(sum / 64) % 2) * KITS.first
+  const kit = own === beside?.kit ? (own + 1) % KITS.all : own
+  const bay: Bay = { id: room.id, room, kit, ownKit: kit, isMirrored: Math.floor(sum / KITS.first) % 2 === 1, spot: { x: 0, y: 0 }, row: 0, isPlaced: false, at: 0, size: isBuilt ? POD : 0, built: new Set(), dust: [], lead: undefined!, helpers: new Map(), handoffs: [], played: new Set(), awake: 0, party: 0, alarm: 0, isLeaving: false }
   bay.lead = newWalker(bay, room.lead, leadPlace(room))
   if (isBuilt) {
     for (const item of ['rug', 'desk', 'laptop']) bay.built.add(item)

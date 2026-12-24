@@ -1,4 +1,7 @@
+import { JOIN } from './fairart'
 import type { Bends, Line, Papers, Plastic, Pool } from './fairart'
+import { GARDEN, PARK } from './park'
+import type { Meadow } from './parkart'
 import type { Placed, Purse } from './shop'
 import type { Box, Ground, Seat } from './solids'
 import { WARES } from './wares'
@@ -12,23 +15,24 @@ import type { Spot } from './world'
 export type Part =
   | 'arch' | 'fishbooth' | 'fishshut' | 'snacks' | 'bunch' | 'fruit' | 'crate' | 'booth' | 'canbooth' | 'tent' | 'crystal' | 'striker'
   | 'foodback' | 'food' | 'table' | 'stool' | 'stage' | 'mic' | 'speaker' | 'trio' | 'pond' | 'donate' | 'crates' | 'lampcrate' | 'bigtop' | 'spread' | 'photo'
+  | 'parklamp' | 'parkbench' | 'picket' | 'rail' | 'bush' | 'rosebush' | 'fir' | 'oak' | 'cherry' | 'barrow' | 'topiary' | 'flowerbed' | 'hamper' | 'arbour' | 'flowerrows' | 'logpile' | 'log' | 'birdbath'
 export type Role = 'seller' | 'teller' | 'cook' | 'singer' | 'clerk' | 'poser'
-// base: where it touches the ground; sort: its place in the depth when that is not its base; deep: how far back nobody can walk, nothing when it is flat or hangs.
+// base: where it touches the ground; sort: its place in the depth when that is not its base; deep: how far back nobody can walk, nothing when it is flat or hangs; foot: half of its width at the ground, when that is not all of it.
 // step: the picture has other steps than a blink of its lamps, one each so many seconds.
-export type Item = { part: Part; x: number; base: number; half: number; tall: number; deep?: number; sort?: number; color?: Plastic }
+export type Item = { part: Part; x: number; base: number; half: number; tall: number; deep?: number; foot?: number; sort?: number; color?: Plastic }
 export type Figure = { role: Role; x: number; y: number; hop?: number }
 export type Hanging = { line: Line; n: number; first?: number; y: number; isFlags?: boolean }
 // via: where the path is at that height, by which one goes from lane to lane; stops: where people stand about.
 type Lane = { y: number; via: number; stops: readonly number[] }
 type Stool = { x: number; base: number }
-type Filling = { items?: readonly Item[]; figures?: readonly Figure[]; seats?: readonly Stool[]; mat?: Spot }
+export type Mat = Spot & { cloth?: 'check' }
+type Filling = { items?: readonly Item[]; figures?: readonly Figure[]; seats?: readonly Stool[]; mat?: Mat }
 type Home = { id: WareId; x: number; base: number; more?: Filling; without?: Filling }
-type Block = Filling & { high: number; bends: Bends; pools: readonly Pool[]; papers: readonly Papers[]; lanes: readonly Lane[]; hangings: readonly Hanging[]; homes: readonly Home[]; dance?: Spot }
+// walls: where nobody can walk though nothing stands there.
+export type Block = Filling & { high: number; bends: Bends; pools: readonly Pool[]; papers: readonly Papers[]; lanes: readonly Lane[]; hangings: readonly Hanging[]; homes: readonly Home[]; dance?: Spot; meadow?: Meadow; walls?: readonly Box[] }
 
 const table = (color: Plastic, x: number, base: number): Item => ({ part: 'table', color, x, base, half: 12, tall: 16, deep: 6 })
 const stool = (color: Plastic, x: number, base: number): Item => ({ part: 'stool', color, x, base, half: 5, tall: 9, deep: 4 })
-// The end of a path and the beginning of the next one meet here.
-const JOIN = 88
 
 const ENTRANCE: Block = {
   high: 132,
@@ -113,15 +117,20 @@ const TABLES: Block = {
   hangings: [{ line: [0, 12, 172, 8, 12], n: 8, y: 30 }, { line: [0, 64, 172, 68, 10], n: 8, first: 2, y: 76 }],
 }
 
-export const BLOCKS = { entrance: ENTRANCE, stage: STAGE, tent: TENT, tables: TABLES }
-export type BlockId = keyof typeof BLOCKS
-// Which blocks are in each column.
-const plan = (columns: number): readonly (readonly BlockId[])[] => {
-  if (columns === 1) return [['entrance', 'stage', 'tent']]
-  if (columns === 2) return [['entrance', 'tent'], ['stage', 'tables']]
+// The same tables on the grass, for a column between two parts of the park.
+const LAWN: Block = { ...TABLES, papers: [], meadow: {} }
 
-  return Array.from({ length: columns }, (_, i) => [(['entrance', 'stage', 'tent'] as const)[i] ?? 'tables'])
-}
+export type BlockId = 'entrance' | 'stage' | 'tent' | 'park' | 'garden' | 'tables' | 'lawn'
+export const BLOCKS: Record<BlockId, Block> = { entrance: ENTRANCE, stage: STAGE, tent: TENT, park: PARK, garden: GARDEN, tables: TABLES, lawn: LAWN }
+// Which blocks are in each column. Every block is there once, and tables fill the columns up. A meadow has no lower edge, so no other ground can follow it, and all meadows lie side by side, so that the ground is no patchwork.
+const PLANS: readonly (readonly (readonly BlockId[])[])[] = [
+  [['entrance', 'stage', 'tent', 'park', 'garden']],
+  [['entrance', 'tent', 'park'], ['stage', 'tables', 'garden']],
+  [['entrance', 'park'], ['stage', 'lawn'], ['tent', 'garden']],
+  [['entrance', 'garden'], ['stage', 'lawn'], ['tent', 'lawn'], ['tables', 'park']],
+  [['entrance'], ['stage'], ['tent'], ['park'], ['garden']],
+]
+export const plan = (columns: number): readonly (readonly BlockId[])[] => PLANS[columns - 1] ?? Array.from({ length: columns }, (_, i) => PLANS.at(-1)![i] ?? ['lawn'])
 const columnsOf = ({ from, to }: Pick<Ground, 'from' | 'to'>) => Math.max(1, Math.floor((to - from) / POD))
 
 // How far below the last row the wooden floor ends.
@@ -142,14 +151,16 @@ export type Fair = {
   items: (Item & { id: string })[]
   figures: Figure[]
   hangings: (Hanging & { id: string })[]
-  mats: Spot[]
+  mats: Mat[]
   dances: Spot[]
   lanes: FairLane[]
   seats: Seat[]
   solids: Box[]
 }
 
-const boxOf = ({ x, base, half, deep = 0 }: Pick<Item, 'x' | 'base' | 'half' | 'deep'>): Box => ({ x0: x - half + 1, x1: x + half - 1, y0: base - deep, y1: base })
+const boxOf = ({ x, base, half, deep = 0, foot = half }: Pick<Item, 'x' | 'base' | 'half' | 'deep' | 'foot'>): Box => ({ x0: x - foot + 1, x1: x + foot - 1, y0: base - deep, y1: base })
+// How far back nobody can walk where something of the shop stands, when it does not say so itself.
+const DEEP = 8
 // One can walk through the arch, between its legs.
 const LEG = { at: 26, half: 8, deep: 5 }
 
@@ -172,7 +183,7 @@ export function fairOf({ owned, stored }: Purse, { from, to, end }: Ground): Fai
         }
         fair.figures.push(...figures.map(one => ({ ...one, x: x + one.x, y: y + one.y })))
         fair.seats.push(...seats.map(one => ({ id: `fair/${column}/${id}/${one.x}:${one.base}`, x: x + one.x, y: y + one.base - SIT, out: { x: x + one.x, y: y + one.base + 7 }, isChair: false })))
-        if (mat) fair.mats.push({ x: x + mat.x, y: y + mat.y })
+        if (mat) fair.mats.push({ ...mat, x: x + mat.x, y: y + mat.y })
       }
       fair.blocks.push({ id, x, y })
       add(block)
@@ -180,11 +191,12 @@ export function fairOf({ owned, stored }: Purse, { from, to, end }: Ground): Fai
         const isShown = owned.includes(home.id) && !stored.includes(home.id)
         add((isShown ? home.more : home.without) ?? {})
         if (!isShown) continue
-        const ware = { id: home.id, x: x + home.x, base: y + home.base, half: WARES[home.id].w / 4, tall: WARES[home.id].h / 2 }
+        const { w, h, deep = DEEP, foot } = WARES[home.id]
+        const ware = { id: home.id, x: x + home.x, base: y + home.base, half: w / 4, tall: h / 2 }
         fair.wares.push(ware)
-        // A long thing is deep, a tall one is not.
-        fair.solids.push(boxOf({ ...ware, deep: ware.half > 30 ? 26 : 8 }))
+        fair.solids.push(boxOf({ ...ware, deep, ...(foot !== undefined && { foot }) }))
       }
+      fair.solids.push(...(block.walls ?? []).map(({ x0, x1, y0, y1 }) => ({ x0: x + x0, x1: x + x1, y0: y + y0, y1: y + y1 })))
       fair.lanes.push(...block.lanes.map(lane => ({ column, y: y + lane.y + OFF, via: x + lane.via, stops: lane.stops.map(at => x + at) })))
       fair.hangings.push(...block.hangings.map(({ line: [x0, y0, x1, y1, sag], ...one }, i) => ({ ...one, id: `${id}:${i}`, y: y + one.y, line: [x + x0, y + y0, x + x1, y + y1, sag] as const })))
       if (block.dance) fair.dances.push({ x: x + block.dance.x, y: y + block.dance.y })

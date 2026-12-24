@@ -36,6 +36,9 @@ const GREENS = ['#5aa85f', '#7cc47a', '#3f8450']
 const FEAST_TREES: Record<Season, Partial<Prop>> = {
   noel: { half: 13, tall: 40, leaves: ['#4f7d5b', '#6b9a74', '#3d6347'] },
   tet: { half: 13, tall: 40, leaves: ['#efc3c6', '#e2a5ad', '#d18f9c'] },
+  halloween: { half: 13, tall: 40, leaves: ['#c98544', '#a9603c', '#8a5a34'] },
+  trungthu: { half: 13, tall: 40, leaves: ['#7f9a5c', '#a9b06a', '#5f7d4c'] },
+  valentine: { half: 13, tall: 40, leaves: ['#e79aa8', '#d9707f', '#f3c6cd'] },
 }
 export const LIES = 5
 const FALL = 17

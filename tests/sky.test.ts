@@ -24,8 +24,8 @@ test('the room stays bright: the frame, the curtains and the sill are the same a
   const isGlass = (x: number, y: number) => x >= 15 && x < 71 && y >= 7 && y < 43
   const isBar = (x: number, y: number) => (x >= 42 && x < 45) || (y >= 24 && y < 27)
   const isCurtain = (x: number, y: number) => y < 27 && (x < 19 - Math.floor((y - 3) / 4) || x > 67 + Math.floor((y - 3) / 4))
-  for (const phase of PHASES) for (const isSnowing of [false, true]) for (const beat of [0, 1] as const) {
-    const pix = windowsAt(phase, isSnowing, beat)
+  for (const phase of PHASES) for (const isSnowing of [false, true]) for (const beat of [0, 1] as const) for (const moon of [null, 'full', 'orange'] as const) {
+    const pix = windowsAt(phase, isSnowing, beat, moon)
     expect([pix.w, pix.h]).toEqual([86, 56])
     const changed = today.dots.flatMap((color, i) => {
       const [x, y] = [i % 86, Math.floor(i / 86)]
@@ -39,6 +39,12 @@ test('the room stays bright: the frame, the curtains and the sill are the same a
 test('one look out of the window tells the hour and the weather', () => {
   const all = PHASES.flatMap(phase => [look(windowsAt(phase, false, 0)), look(windowsAt(phase, true, 0))])
   expect(new Set(all).size).toBe(8)
+})
+
+test('a large moon stands in the evening and at night, and by day the feast changes nothing outside', () => {
+  const lookAt = (phase: Phase, moon: 'full' | 'orange' | null) => look(windowsAt(phase, false, 0, moon))
+  for (const phase of ['dusk', 'night'] as const) expect(new Set([null, 'full', 'orange'].map(moon => lookAt(phase, moon as 'full' | null))).size).toBe(3)
+  for (const phase of ['dawn', 'day'] as const) expect(lookAt(phase, 'full')).toBe(lookAt(phase, null))
 })
 
 test('only the stars and the snow move, so the other pictures need no second one', () => {

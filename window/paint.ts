@@ -20,6 +20,7 @@ import { gaugeColor, lengthOf, limitName, shortReset } from './words'
 import type { Today } from './words'
 import { FOOT, IN_LOUNGE, LIES, SPARE, STANDS, TREE, alongWall, idOf, swayOf } from './props'
 import type { Leaf, StandName } from './props'
+import { paintFar } from './paintfire'
 import { guestOf, headNow, scene } from './scene'
 import { DESK, FRAME, ROOMS } from './suite'
 import type { SuiteId } from './suite'
@@ -71,7 +72,7 @@ export const swayed = (id: string, time: number, draw: () => void) => nudged(swa
 function pictureOf(name: StandName, time: number): [string, () => Pix] {
   const { phase, season, hour, minute } = scene()
   const step = beat(time, 0.7) ? 0 : 1
-  if (name === 'windows') return [`windows-${phase}-${season === 'noel'}-${step}`, () => windowsAt(phase, season === 'noel', step)]
+  if (name === 'windows') return [`windows-${phase}-${season}-${step}`, () => windowsAt(phase, season === 'noel', step, season === 'trungthu' ? 'full' : season === 'halloween' ? 'orange' : null)]
   if (name === 'clock') return [`clock-${hour % 12}-${minute}`, () => clockAt(hour, minute)]
 
   return [name, room[name]]
@@ -79,17 +80,20 @@ function pictureOf(name: StandName, time: number): [string, () => Pix] {
 
 // It passes behind the bars and the curtains: only the free glass shows it.
 const PANES = [[10.5, 3.5, 10.5, 8.5], [22.5, 3.5, 9.5, 8.5], [10.5, 13.5, 10.5, 8], [22.5, 13.5, 9.5, 8]] as const
-function paintUfo(ctx: Ctx, left: number, top: number, way: number, time: number) {
-  const step = beat(time, 0.2) ? 0 : 1
-  const x = left - 8 + way * 50
+function behindPanes(ctx: Ctx, left: number, top: number, draw: () => void) {
   for (const [dx, dy, w, h] of PANES) {
     ctx.save()
     ctx.beginPath()
     ctx.rect(left + dx, top + dy, w, h)
     ctx.clip()
-    stamp(ctx, `ufo-${step}`, () => ufo(step), x, top + 8 + Math.sin(way * 9) * 2.5)
+    draw()
     ctx.restore()
   }
+}
+function paintUfo(ctx: Ctx, left: number, top: number, way: number, time: number) {
+  const step = beat(time, 0.2) ? 0 : 1
+  const x = left - 8 + way * 50
+  behindPanes(ctx, left, top, () => stamp(ctx, `ufo-${step}`, () => ufo(step), x, top + 8 + Math.sin(way * 9) * 2.5))
 }
 
 // x: the middle of the picture, base: the floor under it.
@@ -97,8 +101,9 @@ function stand(ctx: Ctx, name: StandName, x: number, base: number, id: string, t
   const [w, h] = STANDS[name]
   const [picture, make] = pictureOf(name, time)
   swayed(id, time, () => stamp(ctx, picture, make, x - w / 4, base - h / 2))
-  const { ufo: way } = scene()
+  const { ufo: way, fires, phase } = scene()
   if (name === 'windows' && way !== null) paintUfo(ctx, x - w / 4, base - h / 2, way, time)
+  if (name === 'windows' && fires.length > 0) behindPanes(ctx, x - w / 4, base - h / 2, () => paintFar(ctx, fires, x - w / 4, base - h / 2, phase === 'day'))
 }
 
 // One floor for everyone. y = 0 is where the first partition stands; nothing above seen or below bottom is drawn.
@@ -184,6 +189,8 @@ export const GAIN = 2.6
 
 // ---- the three rooms at the head of the office. Their walls and signs belong to the scenery.
 const GLOWING: Record<SuiteId, string> = { director: '#ffb35c', shop: '#ff7ab8', library: '#7fe08a' }
+// How much of a small plate its words can take.
+const PLATE = 25
 export function paintSuiteGround(ctx: Ctx, plates: Partial<Record<SuiteId, string>>) {
   stamp(ctx, 'suite', suite, FRAME.x, FRAME.y)
   ctx.shadowBlur = 6
@@ -192,7 +199,8 @@ export function paintSuiteGround(ctx: Ctx, plates: Partial<Record<SuiteId, strin
     type(ctx, 6, '#fff6e4', 'center')
     ctx.fillText(tr(name), x, FRAME.y + 10.6)
     type(ctx, 4.5, GLOWING[id], 'center')
-    ctx.fillText(plates[id] ?? '', x, FRAME.y + 21.1)
+    // Many coins make long words: they are squeezed to the width of the plate.
+    ctx.fillText(plates[id] ?? '', x, FRAME.y + 21.1, PLATE)
   }
   ctx.shadowBlur = 0
 }
@@ -432,7 +440,7 @@ export function paintLoungeGround(ctx: Ctx, from: number, to: number, y: number,
       else {
         const step = beat(time, 0.7) ? 0 : 1
         swayed(id, time, () => stamp(ctx, `tree-${season}-${step}`, () => DECOR[season].tree(step), x + one[1] - 13, y + one[2] - 40))
-        stamp(ctx, `gifts-${season}`, DECOR[season].gifts, x + one[1] - 15, y + one[2] - 8)
+        stamp(ctx, `gifts-${season}-${step}`, () => DECOR[season].gifts(step), x + one[1] - 15, y + one[2] - 8)
       }
     }
   }

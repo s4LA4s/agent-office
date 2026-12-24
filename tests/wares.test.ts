@@ -9,12 +9,13 @@ const BEATS = [0, 1] as const
 const SIZES: Record<WareId, [w: number, h: number]> = {
   lava: [24, 52], cattree: [52, 80], fish: [72, 64], gumball: [36, 64], bag: [40, 92], jukebox: [52, 76], claw: [56, 92],
   popcorn: [56, 84], piano: [104, 76], pool: [148, 76], pingpong: [148, 72], ballpit: [136, 64], statue: [48, 84],
+  icecream: [80, 98], campfire: [60, 58], telescope: [56, 78], photobooth: [80, 98], swing: [132, 98], trampoline: [116, 58], koi: [144, 72], dancepad: [96, 100], carousel: [168, 160], wheel: [188, 206],
 }
-const MOVING: WareId[] = ['lava', 'cattree', 'fish', 'bag', 'jukebox', 'claw', 'popcorn', 'piano', 'statue']
+const MOVING: WareId[] = ['lava', 'cattree', 'fish', 'bag', 'jukebox', 'claw', 'popcorn', 'piano', 'statue', 'icecream', 'campfire', 'photobooth', 'swing', 'trampoline', 'koi', 'dancepad', 'carousel', 'wheel']
 const wordsOf = ({ dots }: { dots: readonly (string | null)[] }) => dots.map(color => color ?? '-').join(' ')
 const drawn = (row: readonly (string | null)[]) => row.flatMap((color, x) => (color ? [x] : []))
 
-test('the shop has the thirteen goods, each as large as its place on the floor', () => {
+test('the shop has the twenty-three goods, each as large as its place on the floor', () => {
   expect(Object.fromEntries(IDS.map(id => [id, [WARES[id].w, WARES[id].h]]))).toEqual(SIZES)
   for (const id of IDS) for (const beat of BEATS) {
     const { w, h } = WARES[id].picture(beat)

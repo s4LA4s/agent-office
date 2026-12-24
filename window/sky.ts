@@ -1,4 +1,4 @@
-// What the windows and the clock on the wall show at a time of the day, and the snow at Christmas.
+// What the windows and the clock on the wall show at a time of the day, with the snow of Christmas and the large moons of two other feasts.
 import { Pix, edge } from '../hooks/people/brush'
 import { FAIR, cloudsIn, crestsAt, dial, framed, hillsIn, skyIn, treeIn, windows } from './room'
 import type { Bands, Clouds } from './room'
@@ -78,6 +78,20 @@ function moonIn(view: Pix) {
   view.oval(45, 8, 4, 4, (_dx, _dy, x, y) => (Math.hypot(x + 0.5 - 47, y + 0.5 - 7) < 3.3 ? null : '#f7efcf'))
 }
 
+// Large and round, low over the hills in the evening too: the moon of the Moon Festival, and an orange one with a bat before it.
+export type Moon = 'full' | 'orange'
+const MOONS: Record<Moon, { halo: string; disc: string; lit: string; spot: string }> = {
+  full: { halo: '#f3e2a6', disc: '#fbeebb', lit: '#fffbe6', spot: '#ecd693' },
+  orange: { halo: '#c9845c', disc: '#e9a25a', lit: '#f6c07c', spot: '#d1824a' },
+}
+function largeMoonIn(view: Pix, moon: Moon) {
+  const { halo, disc, lit, spot } = MOONS[moon]
+  // Every second dot of the halo lets the sky through.
+  view.oval(38, 9, 9, 9, (_dx, _dy, x, y) => ((x + y) % 2 === 0 ? halo : null)).oval(38, 9, 7, 7, (dx, dy) => (dx + dy < -0.7 ? lit : disc))
+  for (const [x, y, r] of [[40, 6, 1.5], [36, 12, 1.5], [42, 11, 1]] as const) view.oval(x, y, r, r, spot)
+  if (moon === 'orange') view.rows(33, 7, ['k..k..k', 'kkkkkkk', '..kkk..'], { k: '#4b3a5c' })
+}
+
 const STARS = [[6, 3], [14, 7], [21, 3], [23, 12], [33, 13], [38, 3], [52, 13]] as const
 function starsIn(view: Pix, beat: 0 | 1) {
   STARS.forEach(([x, y], i) => view.set(x, y, i % 3 === 0 ? '#a9c0e2' : '#e4ecf8'))
@@ -100,12 +114,14 @@ function flakesIn(view: Pix, beat: 0 | 1) {
   for (const [x, y] of NEAR_FLAKES) for (let j = y - 16 + beat * 8; j < 36; j += 16) view.rect(x + beat, j, 2, 2, '#ffffff')
 }
 
-function outside(look: Look, phase: Phase, isSnowing: boolean, beat: 0 | 1): Pix {
+function outside(look: Look, phase: Phase, isSnowing: boolean, beat: 0 | 1, moon: Moon | null): Pix {
   const view = new Pix(56, 36)
   skyIn(view, look.sky)
-  if (phase === 'dawn' || phase === 'dusk') sunIn(view, SUNS[phase])
-  if (phase === 'night') moonIn(view)
+  const large = phase === 'dusk' || phase === 'night' ? moon : null
+  if (phase === 'dawn' || (phase === 'dusk' && large === null)) sunIn(view, SUNS[phase])
+  if (phase === 'night' && large === null) moonIn(view)
   if (phase === 'night' && !isSnowing) starsIn(view, beat)
+  if (large !== null) largeMoonIn(view, large)
   cloudsIn(view, look.clouds, look.cloud, look.under)
   hillsIn(view, look.far, look.near)
   for (let x = 0; x < 56; x += 1) {
@@ -121,10 +137,10 @@ function outside(look: Look, phase: Phase, isSnowing: boolean, beat: 0 | 1): Pix
   return view
 }
 
-export function windowsAt(phase: Phase, isSnowing: boolean, beat: 0 | 1): Pix {
-  if (isSnowing) return framed(outside(SNOWY[phase], phase, true, beat))
+export function windowsAt(phase: Phase, isSnowing: boolean, beat: 0 | 1, moon: Moon | null = null): Pix {
+  if (isSnowing) return framed(outside(SNOWY[phase], phase, true, beat, moon))
 
-  return phase === 'day' ? windows() : framed(outside(CLEAR[phase], phase, false, beat))
+  return phase === 'day' ? windows() : framed(outside(CLEAR[phase], phase, false, beat, moon))
 }
 
 const [HOUR, MINUTE] = ['#3a2a3f', '#6b4f60']

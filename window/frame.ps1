@@ -605,12 +605,12 @@ function Set-Choice([string]$what) {
   $all[$Matches[1]] = [int]$Matches[2]
   return Write-Chosen $all
 }
-# 32 letters for the session, 4 for the character, 1 for the decoration; x stands for no choice.
+# 32 letters for the session, 4 for the character, 1 for the decoration from 0 to f; x stands for no choice.
 function Set-Look([string]$what) {
-  if ($what -cnotmatch '^([0-9a-f]{32})([0-9]{4}|xxxx)([0-7]|x)$') { return 'failed' }
+  if ($what -cnotmatch '^([0-9a-f]{32})([0-9]{4}|xxxx)([0-9a-f]|x)$') { return 'failed' }
   $id = Get-Whole $Matches[1]; $tint = $null; $kit = $null
   if ($Matches[2] -ne 'xxxx') { $tint = [int]$Matches[2] }
-  if ($Matches[3] -ne 'x') { $kit = [int]$Matches[3] }
+  if ($Matches[3] -ne 'x') { $kit = [Convert]::ToInt32($Matches[3], 16) }
   $all = Read-Chosen
   if ($null -eq $tint -and $null -eq $kit) { $all.looks.Remove($id) } else { $all.looks[$id] = @{ tint = $tint; kit = $kit } }
   return Write-Chosen $all
@@ -630,7 +630,7 @@ function Invoke-Asked([string]$verb, [string]$about) {
 # Only one helper works. A newer one asks an older one to go, so that it gives back its strip of the screen first.
 # The number in the name of the mutex goes up with every change of this file: that is how a newer one is told from a second one.
 $leave = New-Object System.Threading.EventWaitHandle($false, 'ManualReset', 'Local\agent-office-frame-leave')
-$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-12')
+$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-13')
 if (-not $alone.WaitOne(0)) { exit 0 }
 function Get-Older {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |

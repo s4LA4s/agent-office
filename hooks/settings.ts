@@ -6,7 +6,7 @@ export type Settings = { done: number; open: number; lang: 0 | 1; auto: boolean;
 export const DEFAULTS: Settings = { done: 24, open: 72, lang: 0, auto: false, looks: {} }
 
 export const LONGEST_HOURS = 7 * 24
-const KITS = 8
+const KITS = 16
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const hours = (value: unknown, usual: number) => (typeof value === 'number' && value > 0 && value <= LONGEST_HOURS ? value : usual)
 const whole = (value: unknown, limit: number) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < limit ? value : null)

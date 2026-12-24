@@ -1,8 +1,8 @@
 // Small pictures for what happens between the people: what they feel, a scuffle, and what comes by.
 import { Pix, bar, slab, tone } from '../hooks/people/brush'
 import type { Tone } from '../hooks/people/brush'
-import { lay } from './kits'
-import type { Draw } from './kits'
+import { lay } from './kitparts'
+import type { Draw } from './kitparts'
 import { shape } from './signs'
 
 export type Emote = 'heart' | 'angry' | 'music' | 'laugh' | 'sweat' | 'coffee' | 'game' | 'water' | 'book' | 'star' | 'coin' | 'rock' | 'paper' | 'scissors' | 'question' | 'idea' | 'gift' | 'pizza' | 'ball' | 'talk' | 'cry' | 'cool'

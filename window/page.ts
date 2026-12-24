@@ -10,7 +10,7 @@ import { live, newCat } from './cat'
 import type { Bed } from './cat'
 import { readDirector } from './director'
 import { make, reword } from './dom'
-import { possible, runEvent, startEvent } from './events'
+import { byItself, possible, runEvent, startEvent, wonder } from './events'
 import { EDGE, fairHeight, fairOf } from './fair'
 import type { EventKind, Happening } from './events'
 import { STRIP, stroll } from './guests'
@@ -25,6 +25,8 @@ import type { Option } from './options'
 import { boxFor, codeFor, isLine, isThere, nearestTo, readPlace, usualZoom, zoomIn } from './places'
 import type { Desk, Place } from './places'
 import { fairThings, paintFairGround, preparing } from './paintfair'
+import { farAway, paintFires } from './paintfire'
+import { paradeOf } from './paintparade'
 import { newPlacer } from './placer'
 import { fall, isShaking, leavesOf, propAt, propsOf, shake } from './props'
 import type { Leaf } from './props'
@@ -288,6 +290,7 @@ function bedsNow(floor: Floor): Bed[] {
 function moveCat(seconds: number) {
   const floor = floorNow()
   live(cat, floor, seconds, { from: -view.x, to: view.width - view.x }, isLaserOn ? handNow() : (happening?.mouse ?? null), bedsNow(floor))
+  wonder(happening, cat)
 }
 
 // Now and then something happens in the office, or the person calls for it.
@@ -296,7 +299,8 @@ function call(kind: EventKind) {
   drawNook()
 }
 // In one line of areas the shared floor can lie below the window: what happens there would be seen by nobody.
-const ableNow = () => possible(floorNow()).filter(kind => view.isRows || view.height > TOP + endOf() + 90 || (kind !== 'pizza' && kind !== 'conga'))
+const ON_SHARED: readonly EventKind[] = ['pizza', 'conga', 'lion', 'penguins']
+const ableNow = () => possible(floorNow()).filter(kind => view.isRows || view.height > TOP + endOf() + 90 || !ON_SHARED.includes(kind))
 function direct(seconds: number) {
   gains = gains.map(one => ({ ...one, age: one.age + seconds })).filter(one => one.age < GAIN)
   if (happening !== null) {
@@ -306,8 +310,8 @@ function direct(seconds: number) {
     drawNook()
   }
   if (world.time < nextEventAt || chosen.events === 0) return
-  const able = ableNow()
-  if (able.length > 0) call(able[Math.floor(Math.random() * able.length)]!)
+  const kind = byItself(ableNow(), scene())
+  if (kind !== null) call(kind)
 }
 
 const endOf = () => {
@@ -351,7 +355,7 @@ const LIGHTS = 0.7
 
 function paint() {
   place()
-  const today = sceneOf(new Date(), chosen, happening?.kind === 'ufo' ? happening.age / happening.lasts : null)
+  const today = sceneOf(new Date(), chosen, happening?.kind === 'ufo' ? happening.age / happening.lasts : null, happening !== null && view.y > 20 ? farAway(happening.fires) : [])
   if (today.season !== scene().season) forget()
   setScene(today)
   const { zoom, x: left, y: top, width, height } = view
@@ -413,7 +417,7 @@ function paint() {
     paintSuiteGround(on, plates)
   })
   move(0, 0)
-  const extras = [...world.bays.flatMap(bay => everyone(bay).filter(who => who.seat !== null).map(who => sitterOf(ctx, bay, who, world.time))), ...leaves.map(leaf => leafOf(ctx, leaf)), ...gains.map(gain => gainOf(ctx, gain)), ...(happening?.box ? [boxOf(ctx, happening.box)] : []), ...(happening?.mouse ? [mouseOf(ctx, happening.mouse, world.time)] : [])]
+  const extras = [...world.bays.flatMap(bay => everyone(bay).filter(who => who.seat !== null).map(who => sitterOf(ctx, bay, who, world.time))), ...leaves.map(leaf => leafOf(ctx, leaf)), ...gains.map(gain => gainOf(ctx, gain)), ...(happening?.box ? [boxOf(ctx, happening.box)] : []), ...(happening?.mouse ? [mouseOf(ctx, happening.mouse, world.time)] : []), ...paradeOf(ctx, happening, world.time)]
   const near = guests.filter(one => !isHeld(one) && one.x > -left - 12 && one.x < width - left + 12)
   paintGuests(ctx, near.filter(one => one.y < -2), extras.filter(one => one.y < -2), world.time)
   // Those by the wall stand behind the first partition.
@@ -463,6 +467,7 @@ function paint() {
   move(rooms.x, rooms.y)
   if (!isOut) paintDirectorName(ctx)
   move(0, 0)
+  if (happening?.kind === 'fireworks' && fair) paintFires(ctx, happening, { left: floor.from, top: fair.top }, -left - 1, width - left + 1, height - top)
   if (isLaserOn) paintLaser(ctx, handNow(), world.time)
   if (happening?.kind === 'blackout') {
     const lamps = [...near, ...world.bays.filter(bay => bay.lead.isSettled).map(bay => ({ x: bay.spot.x + turned(bay, bay.lead.x), y: bay.spot.y + bay.lead.y }))]
@@ -964,7 +969,7 @@ const wardrobe = newWardrobe(closet, (id, look) => {
   keepIn(LOOKS_KEPT, looks)
   show(shown, noneOpen())
   const tint = look.tint === null ? 'xxxx' : String(look.tint).padStart(4, '0')
-  ask('look', `${id.replaceAll('-', '')}${tint}${look.kit ?? 'x'}`, notKept)
+  ask('look', `${id.replaceAll('-', '')}${tint}${look.kit?.toString(16) ?? 'x'}`, notKept)
 }, () => (closet.hidden = true))
 function openWardrobe(bay: Bay) {
   closeMenus()

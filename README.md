@@ -4,9 +4,9 @@ A pixel-art office for your Claude Code and Codex sessions, on Windows.
 
 Each session is a room. Claude or Codex sits at a desk, helper agents sit beside it, and a sign shows the name of the session. When one of them needs you, a red mark appears in your own room at the top. Press it to go to that session.
 
-![The office with rooms of Claude and Codex, the night fair, and the list of sessions](docs/office.png)
+![The office with rooms of Claude and Codex, the park, and the list of sessions](docs/office.png)
 
-**Install:** [with Claude](#with-claude) · [with Codex only](#with-codex-only) · [Tiếng Việt](#tiếng-việt)
+**Install:** [with Claude](#with-claude) · [with Codex only](#with-codex-only) · [Tiếng Việt](#tiếng-việt) · [What is new](CHANGELOG.md)
 
 ## What it shows
 
@@ -17,9 +17,12 @@ Each session is a room. Claude or Codex sits at a desk, helper agents sit beside
 
 For fun:
 
-- Guests stroll around, talk, dance and fight. Pick one up, throw it, or shake it.
-- Each finished turn brings coins. Spend them in the shop on things for the night fair below the office.
-- Rooms have eight decorations. Right-click a room to change it.
+- Guests stroll around, talk, dance and fight. Pick one up, throw it, or shake it. The book in the library has 50 characters to meet, and 23 of them are rare.
+- Each finished turn brings coins. Spend them in the shop: 23 things for the night fair and the park below the office, and small happenings such as a lion dance or fireworks.
+- Rooms have 16 decorations, from a library to a space station. Right-click a room to change it.
+- The office dresses up for Christmas, Tet, Halloween, the Moon Festival and Valentine's Day.
+
+![The night fair and the park in a wide window, with guests at every booth](docs/1.3/park.png)
 
 Nothing in the office changes the work of Claude or Codex.
 

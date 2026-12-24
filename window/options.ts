@@ -18,7 +18,7 @@ export const OPTIONS: readonly { id: string; name: Text; options: readonly Optio
   ] },
   { id: 'scene', name: 'Cảnh', options: [
     { key: 'sky', name: 'Ngoài cửa sổ', choices: [[0, 'Theo giờ thật'], [1, 'Luôn là ngày']], usual: 0 },
-    { key: 'season', name: 'Trang trí mùa', choices: [[0, 'Tự động'], [1, 'Tắt'], [2, 'Noel'], [3, 'Tết']], usual: 0 },
+    { key: 'season', name: 'Trang trí mùa', choices: [[0, 'Tự động'], [1, 'Tắt'], [2, 'Noel'], [3, 'Tết'], [4, 'Halloween'], [5, 'Trung thu'], [6, 'Valentine']], usual: 0 },
     { key: 'board', name: 'Bảng trên tường', choices: [[0, 'Luân phiên'], [1, 'Hạn mức'], [2, 'Hôm nay']], usual: 0 },
     { key: 'party', name: 'Tiệc khi xong', choices: OFF_ON, usual: 1 },
   ] },

@@ -2,13 +2,19 @@
 import { Pix, ball, bar, hex, hsl, slab, tone } from '../hooks/people/brush'
 import type { Tone } from '../hooks/people/brush'
 import { speck } from '../hooks/people/kit'
-import { GOLD, RED, STRAW, WALNUT, lay } from './kits'
-import type { Draw } from './kits'
+import { GOLD, RED, STRAW, WALNUT, lay } from './kitparts'
+import type { Draw } from './kitparts'
+import { KOI_STEPS, SWAY, campfire, carouselPicture, dancePad, iceCart, koiPond, photoBooth, swing, telescope, trampoline, wheelPicture } from './parkwares'
 import { BRASS, DARK, LEAF, METAL, PAPER, WOOD, between, leafAt } from './room'
 
 export type WareId = 'lava' | 'cattree' | 'fish' | 'gumball' | 'bag' | 'jukebox' | 'claw' | 'popcorn' | 'piano' | 'pool' | 'pingpong' | 'ballpit' | 'statue'
-type Beat = 0 | 1
-export type Ware = { w: number; h: number; picture: (beat: Beat) => Pix; front?: (beat: Beat) => Pix }
+  | 'icecream' | 'campfire' | 'telescope' | 'photobooth' | 'swing' | 'trampoline' | 'koi' | 'dancepad' | 'carousel' | 'wheel'
+// 0 and 1 by turns.
+type Beat = number
+// order, seconds: which of its pictures follow each other and how long each is seen. Without an order it has two, by turns.
+// deep: how far back nobody can walk; foot: half of its width at the ground, when that is not all of it, both in units as in fair.ts.
+// behind: who is on it stands before its picture, so its place in the depth is that far behind its base.
+export type Ware = { w: number; h: number; order?: readonly number[]; seconds?: number; deep?: number; foot?: number; behind?: number; picture(step: number): Pix; front?(step: number): Pix }
 
 const NIGHT = '#2a2440'
 const PLUM = tone('#544c69', 0.85)
@@ -374,6 +380,9 @@ const visor = (beat: Beat): Draw => (_pix, all) => {
 const [cattree, fish, gumball, bag] = [lay(52, 80), lay(72, 64), lay(36, 64), lay(40, 92)]
 const [claws, popcorn, piano, pit] = [lay(56, 92), lay(56, 84), lay(104, 76), lay(136, 64)]
 
+const LONG = 26
+// Nobody knows when it comes.
+const FLASH = [...Array.from({ length: 19 }, () => 0), 1, 0, 1]
 export const WARES: Record<WareId, Ware> = {
   lava: { w: 24, h: 52, picture: beat => lay(24, 52)(lowStool, stoolTop, turned(12, 28, [6, 5, 5, 5, 5, 6, 6, 7, 7, 8, 8], METAL), lavaGlass(beat), turned(12, 1, [2, 3, 3, 4, 4, 4], METAL))() },
   cattree: { w: 52, h: 80, picture: beat => cattree(post(35, 9, 64), catHouse, pad(2, 41, 34), pompon(20 + beat), pad(14, 4, 36), pix => pix.rect(4, 73, 44, 7, PLUSH.base).rect(4, 73, 44, 3, PLUSH.light).rect(4, 73, 44, 1, PLUSH.glint).rect(4, 78, 44, 2, PLUSH.shade))() },
@@ -384,9 +393,19 @@ export const WARES: Record<WareId, Ware> = {
   claw: { w: 56, h: 92, picture: beat => claws(clawBox, plush(35, 40, FROG, '#8aa873'), plush(9, 39, HARE, '#e6d3c8'), plush(20, 41, CHICK, '#dfbf6a'), plush(29, 45, BEAR, '#b98a62'), plush(10, 48, BEAR, '#8f9fbd'), plush(38, 47, HARE, '#c99aa2'), plush(21, 49, FROG, '#7fa9a0'), claw(beat), chute, clawPanel, clawSign(beat))() },
   popcorn: { w: 56, h: 84, picture: beat => popcorn(popBox, kettle(beat), heap, cart, counter, awning, cartWheel(15), cartWheel(41))() },
   piano: { w: 104, h: 76, picture: beat => piano(pianoBody, pianoLid, score, keys, metronome, pendulum(beat), posy, pianoStool)() },
-  pool: { w: 148, h: 76, picture: () => lay(148, 76)(poolLeg(8), poolLeg(126), poolTop, poolBalls)() },
-  pingpong: { w: 148, h: 72, picture: () => lay(148, 72)(pingFrame, pingLeg(18), pingLeg(126), pingTop, bat(20, 30, RED, true), bat(112, 15, PLUM, false), net, (_pix, all) => sweet(all.rect(49, 24, 5, 1, '#4a677f'), 48, 19, PAPER))() },
+  pool: { w: 148, h: 76, deep: LONG, picture: () => lay(148, 76)(poolLeg(8), poolLeg(126), poolTop, poolBalls)() },
+  pingpong: { w: 148, h: 72, deep: LONG, picture: () => lay(148, 72)(pingFrame, pingLeg(18), pingLeg(126), pingTop, bat(20, 30, RED, true), bat(112, 15, PLUM, false), net, (_pix, all) => sweet(all.rect(49, 24, 5, 1, '#4a677f'), 48, 19, PAPER))() },
   // The picture has the front too, so the pit is whole when it is drawn alone.
-  ballpit: { w: 136, h: 64, picture: () => pit(pitRim, pitBalls(false), pitBalls(true))(), front: pitFront },
+  ballpit: { w: 136, h: 64, deep: LONG, behind: 20, picture: () => pit(pitRim, pitBalls(false), pitBalls(true))(), front: pitFront },
   statue: { w: 48, h: 84, picture: beat => lay(48, 84)(pedestal, goldBody, goldHead, visor(beat))() },
+  icecream: { w: 80, h: 98, picture: iceCart },
+  campfire: { w: 60, h: 58, deep: 11, order: [0, 1, 2, 3], seconds: 0.17, picture: campfire },
+  telescope: { w: 56, h: 78, picture: telescope },
+  photobooth: { w: 80, h: 98, deep: 10, order: FLASH, seconds: 0.3, picture: photoBooth },
+  swing: { w: 132, h: 98, deep: 10, order: [...SWAY.keys(), ...[...SWAY.keys()].reverse()], seconds: 0.17, picture: swing },
+  trampoline: { w: 116, h: 58, deep: 22, behind: 22, order: [0], picture: trampoline },
+  koi: { w: 144, h: 72, deep: 28, order: Array.from({ length: KOI_STEPS }, (_, i) => i), seconds: 0.45, picture: koiPond },
+  dancepad: { w: 96, h: 100, deep: 18, behind: 17, order: [0, 1, 2, 3], seconds: 0.5, picture: dancePad },
+  carousel: { w: 168, h: 160, deep: 26, picture: carouselPicture },
+  wheel: { w: 188, h: 206, deep: 13, foot: 34, picture: wheelPicture },
 }
