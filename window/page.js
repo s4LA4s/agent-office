@@ -429,6 +429,7 @@
     "Xương rồng": "Cactus",
     "Khách thường": "Regular guest",
     Shop: "Shop",
+    "Bấm để xem nó ở đâu": "Click to see where it is",
     "Bấm để xem cách ủng hộ": "Click to see how to support",
     "Văn phòng này miễn phí. Nếu nó làm bạn vui, bạn có thể mời tác giả một ly trà đá.": "This office is free. If it makes you smile, you can treat the author to an iced tea.",
     "Quét bằng app ngân hàng hoặc MoMo": "Scan with your bank app or MoMo (Vietnam bank accounts only)",
@@ -515,7 +516,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 42;
+  var LOOK = 43;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var HOUR_MS = 60 * 60000;
@@ -8773,6 +8774,8 @@ ${words.slice(gap + 1)}`;
     }
     pix.rect(4, 15, 20, 4, HONEY.base).rect(4, 15, 20, 1, HONEY.glint);
   }, (pix) => ball(pix, 14, 9, 7.5, 7.5, tone("#8fc4c8", 0.8), { steps: 4 }), (_pix, all) => all.rect(10, 5, 2, 3, "#f2fbf6"))();
+  var ARROW = [".....gggggggg.....", ".....gaaaaaas.....", ".....gaaaaaas.....", ".....gaaaaaas.....", ".....gaaaaaas.....", ".....gaaaaaas.....", ".....gaaaaaas.....", ".....gaaaaaas.....", ".....gaaaaaas.....", "gggggaaaaaaasssss.", ".gaaaaaaaaaaaaass.", "..gaaaaaaaaaaass..", "...gaaaaaaaaass...", "....gaaaaaaass....", ".....gaaaaass.....", "......gaaass......", ".......gass.......", "........s........."];
+  var arrow = () => lay(36, 40)((pix) => ARROW.forEach((row, y) => [...row].forEach((dot, x) => dot !== "." && pix.rect(x * 2, 2 + y * 2, 2, 2, dot === "g" ? "#ffe9a8" : dot === "a" ? "#ffc93c" : "#d98a2b"))))();
   var EARTH = tone("#7f5351", 0.6);
   var STONE = tone("#b58d73", 0.55);
   var WARM = "#ffbe6e";
@@ -8998,7 +9001,7 @@ ${words.slice(gap + 1)}`;
       ctx.fillRect(table4.x + (at * 2 - 1) * RALLY.reach, table4.base + RALLY.over - Math.sin(way * Math.PI) * RALLY.high, 1.5, 1.5);
     } }];
   }
-  function fairThings(ctx, fair, guests, top, bottom, time) {
+  function fairThings(ctx, fair, guests, top, bottom, time, pointed = null) {
     const isSeen = (base, tall) => base > top && base - tall < bottom;
     const step2 = beat2(time, 0.5) ? 0 : 1;
     for (const { x, y } of fair.dances)
@@ -9022,7 +9025,8 @@ ${words.slice(gap + 1)}`;
       const now2 = beat2(time + y * 0.017, 1.1) ? 0 : 1;
       return { y, draw: () => stamp(ctx, `fair-string-${id}-${isFlags ? 0 : now2}`, () => isFlags ? bunting(line, n) : lanterns(line, n, first, now2), at.x, at.y) };
     });
-    return [...items, ...wares, ...hangings, ...fair.figures.filter((one) => isSeen(one.y, 50)).flatMap((one) => figureThing(ctx, one, time)), ...rallyThings(ctx, fair, guests, time)];
+    const found = fair.wares.filter((one) => one.id === pointed).map(({ x, base, tall }) => ({ y: Infinity, draw: () => stamp(ctx, "fair-arrow", arrow, x - 9, base - tall - 21 + (beat2(time, 0.35) ? 0 : 2)) }));
+    return [...items, ...wares, ...found, ...hangings, ...fair.figures.filter((one) => isSeen(one.y, 50)).flatMap((one) => figureThing(ctx, one, time)), ...rallyThings(ctx, fair, guests, time)];
   }
   function paintFairGround(ctx, fair, from, to, top, bottom) {
     if (fair.top > bottom)
@@ -9189,12 +9193,14 @@ ${words.slice(gap + 1)}`;
       return { id, price, button };
     });
     const cards = GOODS.map(({ id, name, price, about }) => {
-      const [card, picture, buy2] = [make("div", "ware"), make("div", "shown"), make("button", "wide")];
+      const [card, picture, buy2] = [make("div", "ware"), make("button", "shown"), make("button", "wide")];
       picture.append(nodeOf(WARES[id].picture(0), 1));
-      buy2.type = "button";
+      buy2.type = picture.type = "button";
+      picture.setAttribute("aria-label", tr(name));
+      picture.onclick = () => does.find(id);
       card.append(picture, make("b", "", tr(name)), make("small", "", tr(about)), buy2);
       goods2.append(card);
-      return { id, price, card, buy: buy2 };
+      return { id, price, card, picture, buy: buy2 };
     });
     return {
       draw(purse, able) {
@@ -9202,10 +9208,12 @@ ${words.slice(gap + 1)}`;
           button.disabled = purse.coins < price || !able.includes(id);
           explain(button, () => id === "ufo" && !able.includes(id) ? { title: tr("UFO chỉ bay ban đêm") } : null);
         }
-        for (const { id, price, card, buy: buy2 } of cards) {
+        for (const { id, price, card, picture, buy: buy2 } of cards) {
           const [isOwned, isStored] = [purse.owned.includes(id), purse.stored.includes(id)];
           card.className = `ware${isOwned ? " is-owned" : ""}`;
           write(buy2, isOwned ? isStored ? tr("Bày ra") : tr("Cất đi") : tr("Mua · {n} xu", { n: price }));
+          picture.disabled = !isOwned || isStored;
+          explain(picture, () => picture.disabled ? null : { title: tr("Bấm để xem nó ở đâu") });
           buy2.disabled = !isOwned && purse.coins < price;
           buy2.onclick = () => isOwned ? does.store(id) : does.buy(id);
         }
@@ -9792,7 +9800,7 @@ ${words.slice(gap + 1)}`;
     paintSuite(ctx, { waiting, isOut, hot: openRoom() ?? roomHere() ?? null }, world.time);
     move(0, 0);
     if (world.rows.length > 0)
-      paintLounge(ctx, -left - 1, width - left + 1, floor2.end, height - top, near2.filter((one) => one.y >= floor2.end && one.y < height - top + 50), extras.filter((one) => one.y >= floor2.end), fair && isSeen(fair.top - 10, fair.low) ? fairThings(ctx, fair, guests, -top, height - top, world.time) : [], world.time);
+      paintLounge(ctx, -left - 1, width - left + 1, floor2.end, height - top, near2.filter((one) => one.y >= floor2.end && one.y < height - top + 50), extras.filter((one) => one.y >= floor2.end), fair && isSeen(fair.top - 10, fair.low) ? fairThings(ctx, fair, guests, -top, height - top, world.time, pointed !== null && world.time < pointed.until ? pointed.id : null) : [], world.time);
     const showCat = () => {
       const feeling = cat2.joy > 0 ? "heart" : cat2.puzzled > 0 ? "question" : null;
       paintCat(ctx, cat2.x, cat2.y, cat2.pause <= 0 && cat2.joy <= 0, cat2.isFacingLeft, world.time, feeling);
@@ -10221,8 +10229,8 @@ ${words.slice(gap + 1)}`;
       button.hidden = bay === undefined;
       if (bay === undefined)
         continue;
-      const arrow = side2 === "before" ? view.isRows ? "▲" : "◀" : view.isRows ? "▼" : "▶";
-      const words = `${arrow} ${statusOf(bay.room, Date.now()).words}: ${bay.room.name}`;
+      const arrow2 = side2 === "before" ? view.isRows ? "▲" : "◀" : view.isRows ? "▼" : "▶";
+      const words = `${arrow2} ${statusOf(bay.room, Date.now()).words}: ${bay.room.name}`;
       if (button.textContent !== words)
         button.textContent = words;
       button.classList.toggle("is-done", !isNeeding(bay));
@@ -10373,19 +10381,38 @@ ${words.slice(gap + 1)}`;
     button.onclick = () => enter(id);
   for (const id of ["store-shut", "shelves-shut", "director-shut"])
     byId(id).onclick = closeMenus;
+  var POINTS = 8;
+  var pointed = null;
+  function showWare(id) {
+    const ware = floorNow().fair?.wares.find((one) => one.id === id);
+    if (ware === undefined)
+      return;
+    closeMenus();
+    touchedAt = performance.now();
+    follow = null;
+    camera.left = 0;
+    camera.goal = limit(TOP + ware.base - ware.tall / 2 - view.along / 2);
+    if (world.isStill)
+      camera.at = camera.goal;
+    pointed = { id, until: world.time + POINTS };
+  }
   var shop2 = newShop(byId("shop"), {
     buy(id) {
       const next2 = buy(purse, id);
       if (next2 === null)
         return;
       keepPurse(next2);
+      if (view.isRows)
+        return showWare(id);
       closeMenus();
-      if (!view.isRows)
-        return say(tr("Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới."), 5);
-      camera.goal = limit(Infinity);
-      follow = null;
+      say(tr("Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới."), 5);
     },
-    store: (id) => keepPurse(store(purse, id)),
+    store(id) {
+      keepPurse(store(purse, id));
+      if (view.isRows && !purse.stored.includes(id))
+        showWare(id);
+    },
+    find: showWare,
     call(kind) {
       const next2 = spend(purse, TREATS.find((one) => one.id === kind).price);
       if (next2 === null || happening !== null)

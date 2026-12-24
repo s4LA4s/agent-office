@@ -382,6 +382,10 @@ export const crystal = (): Pix => lay(28, 40)(
   (_pix, all) => all.rect(10, 5, 2, 3, '#f2fbf6'),
 )()
 
+// Points down at something that the person looks for.
+const ARROW = ['.....gggggggg.....', '.....gaaaaaas.....', '.....gaaaaaas.....', '.....gaaaaaas.....', '.....gaaaaaas.....', '.....gaaaaaas.....', '.....gaaaaaas.....', '.....gaaaaaas.....', '.....gaaaaaas.....', 'gggggaaaaaaasssss.', '.gaaaaaaaaaaaaass.', '..gaaaaaaaaaaass..', '...gaaaaaaaaass...', '....gaaaaaaass....', '.....gaaaaass.....', '......gaaass......', '.......gass.......', '........s.........']
+export const arrow = (): Pix => lay(36, 40)(pix => ARROW.forEach((row, y) => [...row].forEach((dot, x) => dot !== '.' && pix.rect(x * 2, 2 + y * 2, 2, 2, dot === 'g' ? '#ffe9a8' : dot === 'a' ? '#ffc93c' : '#d98a2b'))))()
+
 // ---- the ground
 
 const EARTH = tone('#7f5351', 0.6)

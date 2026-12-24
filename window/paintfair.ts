@@ -11,6 +11,7 @@ import { beat, isBlinking, paintEmote, shadow, swayed } from './paint'
 import type { Thing } from './paint'
 import { stamp, tile } from './stage'
 import { WARES } from './wares'
+import type { WareId } from './wares'
 import { POD } from './world'
 
 type Ctx = CanvasRenderingContext2D
@@ -113,8 +114,8 @@ function rallyThings(ctx: Ctx, { wares }: Fair, guests: readonly Guest[], time: 
   } }]
 }
 
-// What people can stand before and behind. top, bottom: how much of the office is seen.
-export function fairThings(ctx: Ctx, fair: Fair, guests: readonly Guest[], top: number, bottom: number, time: number): Thing[] {
+// What people can stand before and behind. top, bottom: how much of the office is seen. pointed: something of the shop with an arrow over it.
+export function fairThings(ctx: Ctx, fair: Fair, guests: readonly Guest[], top: number, bottom: number, time: number, pointed: WareId | null = null): Thing[] {
   const isSeen = (base: number, tall: number) => base > top && base - tall < bottom
   const step: Beat = beat(time, 0.5) ? 0 : 1
   // Flat on the ground, under everybody.
@@ -140,7 +141,9 @@ export function fairThings(ctx: Ctx, fair: Fair, guests: readonly Guest[], top: 
     return { y, draw: () => stamp(ctx, `fair-string-${id}-${isFlags ? 0 : now}`, () => (isFlags ? art.bunting(line, n) : art.lanterns(line, n, first, now)), at.x, at.y) }
   })
 
-  return [...items, ...wares, ...hangings, ...fair.figures.filter(one => isSeen(one.y, 50)).flatMap(one => figureThing(ctx, one, time)), ...rallyThings(ctx, fair, guests, time)]
+  const found = fair.wares.filter(one => one.id === pointed).map(({ x, base, tall }) => ({ y: Infinity, draw: () => stamp(ctx, 'fair-arrow', art.arrow, x - 9, base - tall - 21 + (beat(time, 0.35) ? 0 : 2)) }))
+
+  return [...items, ...wares, ...found, ...hangings, ...fair.figures.filter(one => isSeen(one.y, 50)).flatMap(one => figureThing(ctx, one, time)), ...rallyThings(ctx, fair, guests, time)]
 }
 
 // The ground, and what lies flat on it.

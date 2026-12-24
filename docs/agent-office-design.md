@@ -188,6 +188,7 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - Dưới sàn chung là một hội chợ đêm. Nó thay cho góc chơi cũ, một tấm thảm với đồ xếp hai cột. Người dùng chọn hướng này từ ba bản vẽ (phòng giải trí, sân vườn, hội chợ).
 - Hội chợ có bốn khu: cổng vào và gian trò chơi, sân khấu và quán ăn, rạp lớn, bàn ăn dưới đèn lồng. Cửa sổ một cột xếp ba khu đầu thành một dải. Cửa sổ hai cột có đủ bốn khu, mỗi cột hai khu. Rộng hơn thì các khu đứng cạnh nhau.
 - Mỗi món của shop có **một chỗ cố định**. Món chưa mua hoặc đang cất thì chỗ đó có thứ khác, ví dụ gian cá đóng cửa cuốn, hồ câu vịt, loa thùng, bảng chụp hình. Vì vậy chưa mua gì hội chợ vẫn đầy.
+- Mua hoặc bày ra một món thì bảng shop đóng lại, cửa sổ chạy tới đúng chỗ của món đó và có mũi tên chỉ vào trong 8 giây. Bấm vào hình của món đã có trong shop cũng tới được chỗ đó.
 - Khách đi theo con đường lát đá. Mỗi khu có vài "làn" (`lanes`), mỗi làn có một điểm trên đường (`via`) và các chỗ đứng. Khách ở hội chợ chơi, ngồi ghế nhựa, hoặc nhảy nhiều hơn khách ở văn phòng.
 - Trò có hai người chơi thì có thể có người đứng xem. Sàn nhảy có bốn chỗ. Đủ hai người thì bóng bàn bay qua lại.
 - Người của hội chợ luôn ở đó: thầy bói, đầu bếp, ca sĩ, người đứng quầy Donate me, người bán bóng bay. Họ không nằm trong sổ khách.

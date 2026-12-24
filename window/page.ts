@@ -34,6 +34,7 @@ import { newBook, newShop } from './nook'
 import { guestOf, scene, sceneOf, setHead, setScene } from './scene'
 import { BOOK, TREATS, buy, meet, payFor, readPurse, spend, store } from './shop'
 import type { Purse } from './shop'
+import type { WareId } from './wares'
 import { newSessions } from './sessions'
 import { seatsOf, solidsOf } from './solids'
 import type { Ground } from './solids'
@@ -416,7 +417,7 @@ function paint() {
   const isOut = guests.some(one => one.part === 'boss')
   paintSuite(ctx, { waiting, isOut, hot: openRoom() ?? roomHere() ?? null }, world.time)
   move(0, 0)
-  if (world.rows.length > 0) paintLounge(ctx, -left - 1, width - left + 1, floor.end, height - top, near.filter(one => one.y >= floor.end && one.y < height - top + 50), extras.filter(one => one.y >= floor.end), fair && isSeen(fair.top - 10, fair.low) ? fairThings(ctx, fair, guests, -top, height - top, world.time) : [], world.time)
+  if (world.rows.length > 0) paintLounge(ctx, -left - 1, width - left + 1, floor.end, height - top, near.filter(one => one.y >= floor.end && one.y < height - top + 50), extras.filter(one => one.y >= floor.end), fair && isSeen(fair.top - 10, fair.low) ? fairThings(ctx, fair, guests, -top, height - top, world.time, pointed !== null && world.time < pointed.until ? pointed.id : null) : [], world.time)
   // The cat keeps to the strip along the wall, where it is in nobody's way.
   const showCat = () => {
     const feeling = cat.joy > 0 ? 'heart' : cat.puzzled > 0 ? 'question' : null
@@ -1002,18 +1003,34 @@ const doors = ROOMS.map(({ id, x }) => ({ id, x, button: byId(`room-${id}`) }))
 for (const { id, button } of doors) button.onclick = () => enter(id)
 for (const id of ['store-shut', 'shelves-shut', 'director-shut']) byId(id).onclick = closeMenus
 
+// Goes to something of the shop at the fair, and points at it for a while: each has a home of its own there, not the next free place.
+const POINTS = 8
+let pointed: { id: WareId; until: number } | null = null
+function showWare(id: WareId) {
+  const ware = floorNow().fair?.wares.find(one => one.id === id)
+  if (ware === undefined) return
+  closeMenus()
+  touchedAt = performance.now()
+  follow = null
+  camera.left = 0
+  camera.goal = limit(TOP + ware.base - ware.tall / 2 - view.along / 2)
+  if (world.isStill) camera.at = camera.goal
+  pointed = { id, until: world.time + POINTS }
+}
 const shop = newShop(byId('shop'), {
   buy(id) {
     const next = buy(purse, id)
     if (next === null) return
     keepPurse(next)
+    if (view.isRows) return showWare(id)
     closeMenus()
-    // The new thing itself tells that it is there, where it can be seen.
-    if (!view.isRows) return say(tr('Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới.'), 5)
-    camera.goal = limit(Infinity)
-    follow = null
+    say(tr('Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới.'), 5)
   },
-  store: id => keepPurse(store(purse, id)),
+  store(id) {
+    keepPurse(store(purse, id))
+    if (view.isRows && !purse.stored.includes(id)) showWare(id)
+  },
+  find: showWare,
   call(kind) {
     const next = spend(purse, TREATS.find(one => one.id === kind)!.price)
     if (next === null || happening !== null) return

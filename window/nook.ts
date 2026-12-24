@@ -13,7 +13,7 @@ import { WARES } from './wares'
 import type { WareId } from './wares'
 import { tr } from '../hooks/tongue'
 
-type Does = { buy: (id: WareId) => void; store: (id: WareId) => void; call: (kind: EventKind) => void }
+type Does = { buy: (id: WareId) => void; store: (id: WareId) => void; find: (id: WareId) => void; call: (kind: EventKind) => void }
 
 // The shop: things for the fair, and small events that can be called at once.
 export function newShop(root: HTMLElement, does: Does) {
@@ -28,13 +28,15 @@ export function newShop(root: HTMLElement, does: Does) {
     return { id, price, button }
   })
   const cards = GOODS.map(({ id, name, price, about }) => {
-    const [card, picture, buy] = [make('div', 'ware'), make('div', 'shown'), make('button', 'wide')]
+    const [card, picture, buy] = [make('div', 'ware'), make('button', 'shown'), make('button', 'wide')]
     picture.append(nodeOf(WARES[id].picture(0), 1))
-    buy.type = 'button'
+    buy.type = picture.type = 'button'
+    picture.setAttribute('aria-label', tr(name))
+    picture.onclick = () => does.find(id)
     card.append(picture, make('b', '', tr(name)), make('small', '', tr(about)), buy)
     goods.append(card)
 
-    return { id, price, card, buy }
+    return { id, price, card, picture, buy }
   })
 
   return {
@@ -44,10 +46,12 @@ export function newShop(root: HTMLElement, does: Does) {
         button.disabled = purse.coins < price || !able.includes(id)
         explain(button, () => (id === 'ufo' && !able.includes(id) ? { title: tr('UFO chỉ bay ban đêm') } : null))
       }
-      for (const { id, price, card, buy } of cards) {
+      for (const { id, price, card, picture, buy } of cards) {
         const [isOwned, isStored] = [purse.owned.includes(id), purse.stored.includes(id)]
         card.className = `ware${isOwned ? ' is-owned' : ''}`
         write(buy, isOwned ? (isStored ? tr('Bày ra') : tr('Cất đi')) : tr('Mua · {n} xu', { n: price }))
+        picture.disabled = !isOwned || isStored
+        explain(picture, () => (picture.disabled ? null : { title: tr('Bấm để xem nó ở đâu') }))
         buy.disabled = !isOwned && purse.coins < price
         buy.onclick = () => (isOwned ? does.store(id) : does.buy(id))
       }
