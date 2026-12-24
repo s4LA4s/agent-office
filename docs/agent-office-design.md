@@ -4,7 +4,7 @@ Ngày: 2026-12-22. Trạng thái: đã duyệt và đã cài.
 
 ## 1. Mục đích
 
-Khi giao việc cho Claude, người dùng phải ngồi chờ và đọc log. Việc đó khó hình dung và chán.
+Khi giao việc cho Claude hay Codex, người dùng phải ngồi chờ và đọc log. Việc đó khó hình dung và chán.
 Phòng làm việc biến mỗi session thành một căn phòng pixel. Nhìn vào là biết ai đang làm gì, việc đã đến khâu nào, và khi nào Claude cần mình.
 
 **Thành công nghĩa là:**
@@ -22,18 +22,20 @@ Phòng làm việc biến mỗi session thành một căn phòng pixel. Nhìn v�
 - Báo hiệu khi Claude chờ người dùng.
 - Thanh context trên đầu mỗi nhân vật, ngoại hình cố định theo loại agent, và một con mèo.
 
+- Âm báo khi có phòng cần người dùng hoặc vừa xong việc.
+- Bảng hạn mức 5 giờ và hạn mức tuần, treo trên tường.
+- Phòng cho session của app Codex: xem mục 12.
+
 **Để sau, chỉ làm khi người dùng yêu cầu**
 
-1. Âm báo khi Claude cần người dùng. Chưa chắc app phát được âm thanh của mod trên Windows, nên phải thử trước.
-2. Hàng nút dưới hình để mở hội thoại của từng agent trong session này. Không bấm thẳng vào nhân vật được, vì hình không báo lại cú bấm.
-3. Đồng hồ hạn mức 5 giờ và hạn mức tuần, treo trên tường.
-4. Lịch hoạt động theo ngày, kiểu ô vuông của GitHub.
-5. Tự sắp xếp nội thất, tự thiết kế nhân vật.
+1. Mở hội thoại của từng agent phụ.
+2. Lịch hoạt động theo ngày, kiểu ô vuông của GitHub.
+3. Xem văn phòng trên điện thoại.
 
 **Không làm**
 
 - Không điều khiển agent từ phòng: không mở, dừng hay nhắn tin.
-- Chỉ session mở trong app Claude desktop mới có pane và có phòng. Không hỗ trợ VS Code và điện thoại.
+- Chỉ session trong app Claude desktop và app Codex mới có phòng. Không hỗ trợ VS Code.
 - Không gửi dữ liệu ra ngoài máy.
 
 **Coi là thất bại nếu**
@@ -317,9 +319,12 @@ Pane nào đang mở thì đọc cả kho mỗi giây và vẽ mọi phòng.
 | `hooks/describe.ts`, `hooks/record.ts` | Sự kiện thành bản ghi của session |
 | `hooks/rooms.ts` | Bản ghi thành khu: `officeOf` cho pane, `floorOf` cho cửa sổ |
 | `hooks/register.tsx` | Nối với app, kho chung và pane |
-| `hooks/art.ts` | Hình nhân vật và đồ đạc |
+| `hooks/codex.ts` | Nhật ký của Codex thành bản ghi như của Claude |
+| `hooks/people/` | Hình nhân vật |
 | `window/world.ts` | Kích thước khu, lối đi, nhân vật đi lại và khiêng đồ, các hàng nới và dồn |
-| `window/paint.ts`, `window/sprites.ts` | Vẽ lên canvas |
+| `window/paint.ts`, `window/room.ts`, `window/kits.ts` | Vẽ lên canvas, hình của sảnh, và tám bộ trang trí |
+| `window/signs.ts` | Hình bong bóng, và những thứ agent mang cho nhau |
+| `window/memory.ts` | Những gì cửa sổ nhớ giữa hai lần mở |
 | `window/page.ts` | Camera, kéo, thanh điều hướng, tìm, các nút của cửa sổ |
 | `window/cards.ts` | Bảng tên và danh sách file của mỗi khu |
 | `window/sessions.ts` | Danh sách session mở từ thanh dưới |
@@ -347,6 +352,8 @@ Pane nào đang mở thì đọc cả kho mỗi giây và vẽ mọi phòng.
 | `hooks/people/rare.ts` | 10 khách hiếm, sếp và shipper |
 | `window/words.ts` | Câu trạng thái, thời gian đã qua và chữ khi rê chuột vào bảng |
 | `window/frame.ps1` | Mở cửa sổ, ghim lên trên, bỏ viền, mở file. Chỉ dùng ký tự ASCII |
+| `window/codexlog.cs` | Đọc nhật ký của app Codex. Chỉ dùng ký tự ASCII |
+| `open-office.cmd` | Mở văn phòng khi không có Claude |
 
 - Khi sửa gì trong `window`, hoặc `art.ts`, `rooms.ts`: tăng số `LOOK` trong `rooms.ts`, rồi tạo lại `page.js` bằng `bun build window/page.ts --outfile window/page.js --format=iife --target=browser`.
 - `LOOK` cao hơn làm cửa sổ đang mở tự tải lại, và pane bỏ dữ liệu của bản cũ.
@@ -362,15 +369,12 @@ Pane nào đang mở thì đọc cả kho mỗi giây và vẽ mọi phòng.
   - Bản ghi của session có số `look`. Session có bản mới nhất ghi `office.js`; nếu bằng nhau thì session mở sớm nhất ghi.
   - Cửa sổ vẫn vẽ dữ liệu của bản cũ, từ `OLDEST` trong `window/report.ts` trở lên, khi không có session bản mới nào đang ghi. Khi đổi cấu trúc dữ liệu mà bản cũ không vẽ được nữa, tăng `OLDEST`.
 
-## 8. Cài đặt, thứ tự làm và cách kiểm tra
+## 8. Cài đặt và cách kiểm tra
 
-Mod nằm trong `~/.claude/skills/agent-office`. Theo tài liệu, Claude Code tự nạp mod ở đây cho mọi session mới, không cần sửa cài đặt. Gỡ mod bằng cách xóa thư mục này.
+Cách cài nằm trong `README.md`: người dùng Claude cài plugin, người chỉ dùng Codex tải repo về và chạy `open-office.cmd`.
 
-1. **Xác nhận dữ liệu thật trước.** Đặt vào thư mục trên một bản chỉ ghi lại tên sự kiện và mã, không ghi nội dung. Mở hai session để kiểm tra từng dòng ở mục 5, và xác nhận hai session đọc được dữ liệu của nhau. Nếu nguồn nào không có, dừng và báo người dùng.
-2. **Ghi nhận sự kiện và quy tắc phòng.** Có bài thử tự động cho từng quy tắc ở mục 4 và từng bẫy ở mục 5.
-3. **Nối với cảnh vẽ.** Kiểm tra bằng ảnh chụp: 1 phòng, 6 phòng, phòng đông, phòng tắt đèn, và các tư thế mới.
-4. **Chạy thử thật.** Hai session cùng chạy, có agent phụ, một task ngầm thành công và một task lỗi.
-5. **Dọn dẹp.** Xóa bản thử và phần ghi lại sự kiện ở bước 1.
+- Mỗi quy tắc ở mục 4 và mỗi bẫy ở mục 5 có bài thử tự động trong `tests/`.
+- Cảnh vẽ được kiểm tra bằng ảnh chụp: 1 phòng, 6 phòng, phòng đông, phòng tắt đèn, và các tư thế.
 
 ## 9. Giới hạn đã biết
 

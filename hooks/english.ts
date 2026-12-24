@@ -42,6 +42,7 @@ export const EN = {
   'chờ bạn!': 'waiting for you!',
   'bị lỗi': 'error',
   'đợi agent': 'waiting for agent',
+  '+{n} agent': '+{n} {n|agent|agents}',
   'sẵn sàng': 'ready',
   'đã xong': 'done',
   'xong': 'done',

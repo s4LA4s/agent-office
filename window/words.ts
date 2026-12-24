@@ -36,7 +36,7 @@ export function statusOf(room: Room, now: number): Status {
   const ago = room.since === null ? '' : agoOf(now - room.since)
   const mood = moodOf(room)
   if (mood === 'needs') return { tone: 'needs', mark: '!', words: tr(act.icon === 'error' ? 'Bị lỗi' : 'Cần bạn'), more: ago }
-  if (mood === 'works') return { tone: 'works', mark: '', words: tr('Đang làm'), more: room.agentCount > 1 ? `${act.label} · +${room.agentCount - 1} agent` : act.label }
+  if (mood === 'works') return { tone: 'works', mark: '', words: tr('Đang làm'), more: room.agentCount > 1 ? `${act.label} · ${tr('+{n} agent', { n: room.agentCount - 1 })}` : act.label }
   if (act.icon === 'ready') return { tone: mood === 'asleep' ? 'rest' : 'done', mark: '', words: tr(mood === 'asleep' ? 'Đang nghỉ' : 'Sẵn sàng'), more: '' }
   if (mood === 'asleep') return { tone: 'rest', mark: '', words: tr('Đang nghỉ'), more: tr('xong {ago}', { ago }) }
 

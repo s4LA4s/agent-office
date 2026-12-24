@@ -1,5 +1,6 @@
 {
   "name": "agent-office",
+  "description": "A pixel-art office that shows what your Claude Code and Codex sessions do",
   "owner": { "name": "s4LA4s" },
   "plugins": [{ "name": "agent-office", "source": "./" }]
 }

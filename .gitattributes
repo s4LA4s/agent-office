@@ -1,0 +1,5 @@
+* text=auto
+# Windows reads this one from a ZIP file too, where no line end is changed.
+*.cmd -text
+# Built from window/page.ts.
+window/page.js linguist-generated=true

@@ -477,6 +477,7 @@
     "chờ bạn!": "waiting for you!",
     "bị lỗi": "error",
     "đợi agent": "waiting for agent",
+    "+{n} agent": "+{n} {n|agent|agents}",
     "sẵn sàng": "ready",
     "đã xong": "done",
     xong: "done",
@@ -752,7 +753,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 44;
+  var LOOK = 45;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var SILENT_MS = 60000;
@@ -1714,7 +1715,7 @@
     if (mood === "needs")
       return { tone: "needs", mark: "!", words: tr(act.icon === "error" ? "Bị lỗi" : "Cần bạn"), more: ago };
     if (mood === "works")
-      return { tone: "works", mark: "", words: tr("Đang làm"), more: room.agentCount > 1 ? `${act.label} · +${room.agentCount - 1} agent` : act.label };
+      return { tone: "works", mark: "", words: tr("Đang làm"), more: room.agentCount > 1 ? `${act.label} · ${tr("+{n} agent", { n: room.agentCount - 1 })}` : act.label };
     if (act.icon === "ready")
       return { tone: mood === "asleep" ? "rest" : "done", mark: "", words: tr(mood === "asleep" ? "Đang nghỉ" : "Sẵn sàng"), more: "" };
     if (mood === "asleep")
