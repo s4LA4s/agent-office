@@ -1,0 +1,5 @@
+{
+  "name": "agent-office",
+  "owner": { "name": "s4LA4s" },
+  "plugins": [{ "name": "agent-office", "source": "./" }]
+}
