@@ -197,17 +197,22 @@ export const arch = (): Pix => {
     pix => pix.rows(cx - 5, 0, ['....gg....', '...gbbs...', 'ggggbbbsss', '.gbbbbbss.', '..gbbbs...', '.gbs..bss.'], { g: '#ffe9a8', b: '#e9bd55', s: '#c08f35' }),
   )()
 }
-// Tickets on one side, and a heart for who wants to thank the author: see support.ts.
-export const ticketBooth = (): Pix => lay(56, 88)(
-  pix => slab(pix, 6, 22, 44, 66, BRICK, 0),
-  pix => { for (let x = 8; x < 48; x += 8) pix.rect(x, 62, 4, 22, CREAM.base).rect(x, 62, 1, 22, CREAM.light) },
-  pix => { pix.box(12, 28, 32, 26, '#e8b56c', 4).rect(14, 44, 28, 10, '#c98d55') },
-  pix => board(pix, 3, 53, 50, 5, PINE),
-  pix => pix.box(17, 62, 22, 19, CREAM.light, 1).rect(18, 62, 20, 1, CREAM.glint).rect(18, 80, 20, 1, CREAM.shade),
-  (_pix, all) => all.rows(21, 66, ['..llr...rrr..', '.lllrr.rrrrr.', 'lllrrrrrrrrrs', 'llrrrrrrrrrrs', 'lrrrrrrrrrrss', '.rrrrrrrrrss.', '..rrrrrrrss..', '...rrrrrss...', '....rrrss....', '.....rss.....', '......s......'], { l: '#f3a49a', r: '#d64a42', s: '#9c2f35' }),
-  canopy(0, 4, 56, 17, BRICK, CREAM, 7, 9),
-  (_pix, all) => { for (const x of [8, 19, 30, 41]) bulb(all, x + 2, 20) },
-  pix => ball(pix, 28, 4, 3.4, 3.4, HONEY, { steps: 4 }),
+// The booth where one can thank the author: see support.ts. The code on its front only looks like one; the real one opens with a press.
+const SIGN = {
+  D: ['aaaa.', 'a...a', 'a...a', 'a...a', 'a...a', 'a...a', 'aaaa.'], O: ['.aaa.', 'a...a', 'a...a', 'a...a', 'a...a', 'a...a', '.aaa.'], N: ['a...a', 'aa..a', 'aa..a', 'a.a.a', 'a..aa', 'a..aa', 'a...a'],
+  A: ['.aaa.', 'a...a', 'a...a', 'aaaaa', 'a...a', 'a...a', 'a...a'], T: ['aaaaa', '..a..', '..a..', '..a..', '..a..', '..a..', '..a..'], E: ['aaaaa', 'a....', 'a....', 'aaaa.', 'a....', 'a....', 'aaaaa'], M: ['a...a', 'aa.aa', 'a.a.a', 'a.a.a', 'a...a', 'a...a', 'a...a'], ' ': [],
+} as const
+const CODE = ['aaaaa.a.a..a.aaaaa', 'a...a..aa.a..a...a', 'a.a.a.a..aa..a.a.a', 'a...a..a.a.a.a...a', 'aaaaa.a.aa.a.aaaaa', '......aa..a.......', 'a.aa.a.a.aa.a.aa.a', '.a..aa..a..a.a..a.', 'aa.a..aa.aa..aa.aa', '.a.aa.a.a..a.a..a.', 'a..a.a..aa.a..aa.a', '.aa..a.a..a.a.a.a.', '......a.aa..aa..aa', 'aaaaa..a.a.a..a.a.', 'a...a.aa..aa.a.aa.', 'a.a.a..a.a..a.a..a', 'a...a.a.aa.a.aa.a.', 'aaaaa..aa..a.a.aaa']
+export const donateBooth = (): Pix => lay(76, 106)(
+  pix => slab(pix, 8, 34, 60, 72, TEAL, 0),
+  pix => pix.box(18, 37, 40, 24, '#e8b56c', 4).rect(20, 52, 36, 9, '#c98d55'),
+  pix => board(pix, 4, 60, 68, 5, PINE),
+  pix => pix.box(17, 66, 42, 39, '#fffaf0', 1).rect(18, 66, 40, 1, '#ffffff').rect(18, 104, 40, 1, CREAM.base),
+  (_pix, all) => CODE.forEach((row, y) => [...row].forEach((dot, x) => dot === 'a' && all.rect(20 + x * 2, 68 + y * 2, 2, 2, NIGHT))),
+  canopy(1, 15, 74, 16, ROSE, CREAM, 9, 6),
+  bulbs(5, 30, 66, 7),
+  pix => slab(pix, 5, 1, 66, 15, HONEY, 1).rect(7, 3, 62, 11, CREAM.light),
+  (_pix, all) => { [...'DONATE ME'].reduce((x, letter) => { all.rows(x, 5, SIGN[letter as 'D'], { a: BRICK.shade }); return x + (letter === ' ' ? 5 : 7) }, 8) },
 )()
 
 // ---- the stage

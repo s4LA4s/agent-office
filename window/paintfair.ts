@@ -20,17 +20,17 @@ const TAIL = 72
 
 const canBooth = () => art.gameBooth().put(art.cans(), 10, 48)
 // The clerk looks out of the window of the booth: only where its light is.
-const [WINDOW, LIGHT] = [{ x: 12, y: 28, w: 32, h: 25 }, ['#e8b56c', '#c98d55']]
-const ticketBooth = () => {
-  const booth = art.ticketBooth()
+const [WINDOW, LIGHT] = [{ x: 18, y: 37, w: 40, h: 23 }, ['#e8b56c', '#c98d55']]
+const donateBooth = () => {
+  const booth = art.donateBooth()
   const clerk = bust(STAFF.clerk, 'happy')
 
-  return booth.over(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, (color, x, y) => (LIGHT.includes(color) ? (clerk.get(x + 9, y - 20) ?? color) : color))
+  return booth.over(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, (color, x, y) => (LIGHT.includes(color) ? (clerk.get(x - 1, y - 27) ?? color) : color))
 }
 
 const STILL: Partial<Record<Part, () => Pix>> = {
   arch: art.arch, fishbooth: () => art.fishBooth(false), fishshut: () => art.fishBooth(true), snacks: art.snackStall, bunch: art.bunch, fruit: art.fruitCrate, crate: art.plainCrate, booth: art.gameBooth, canbooth: canBooth, tent: art.starTent, crystal: art.crystal,
-  foodback: art.foodBack, food: art.foodFront, stage: art.stageBack, mic: art.micStand, trio: art.trio, ticket: ticketBooth, crates: art.crates, lampcrate: art.lampCrate, bigtop: art.bigTop, spread: art.spread, photo: art.photoBoard,
+  foodback: art.foodBack, food: art.foodFront, stage: art.stageBack, mic: art.micStand, trio: art.trio, donate: donateBooth, crates: art.crates, lampcrate: art.lampCrate, bigtop: art.bigTop, spread: art.spread, photo: art.photoBoard,
 }
 // These have more steps than the blink of their lamps.
 const MOVING: Partial<Record<Part, { steps: (step: number) => Pix; order: readonly number[]; seconds: number }>> = {

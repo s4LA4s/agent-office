@@ -529,7 +529,7 @@ function pickUp(body: Body) {
 
 const roomHere = () => (pointer === null || isMenuOpen() ? undefined : roomAt(suiteNow(), handNow()))
 const propHere = () => (pointer === null ? undefined : propAt(propsOf(world.bays, floorNow(), floorNow().fair), handNow()))
-const boothHere = () => isSupported && !isMenuOpen() && propHere()?.id.startsWith('fair/ticket') === true
+const boothHere = () => isSupported && !isMenuOpen() && propHere()?.id.startsWith('fair/donate') === true
 const LEAVES_MOST = 80
 function knock() {
   const prop = propHere()
@@ -881,7 +881,7 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
   const under = (tip: Tip) => ({ tip, x: pointer!.x + 16, y: pointer!.y + 18 })
   const room = roomHere()
   if (room !== undefined) return under(tipOfRoomAt(room))
-  if (boothHere()) return under({ title: tr('Ủng hộ tác giả'), note: tr('Bấm để xem cách ủng hộ') })
+  if (boothHere()) return under({ title: 'Donate me', note: tr('Bấm để xem cách ủng hộ') })
   if (isOnBoard()) return under(tipOfBoard(limits, todayOf(work, Date.now())))
   const here = bayHere()
   if (here === undefined) return null
@@ -1300,7 +1300,7 @@ for (const { id, options } of OPTIONS) addOptions(pageOf(id), options, chosen, c
 newSupport(byId('thanks'), () => {
   if (isSupported) return
   isSupported = true
-  const button = Object.assign(make('button', 'wide', tr('Ủng hộ tác giả')), { type: 'button', onclick: openSupport })
+  const button = Object.assign(make('button', 'wide', 'Donate me'), { type: 'button', onclick: openSupport })
   pageOf('general').append(button)
 })
 

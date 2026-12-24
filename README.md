@@ -6,6 +6,8 @@ Each session is a room. Claude sits at a desk, helper agents sit beside it, and 
 
 ![The office, the night fair and the options](docs/office.png)
 
+> **Coming next:** versions for Google Antigravity and for ChatGPT (Codex) are in preparation. Today the office works with Claude Code only.
+
 ## What it shows
 
 - One room for each session: who works, on which step, and which files are ready for you. Press the pile of files to open one.
@@ -75,4 +77,4 @@ Everything stays on your computer. The plugin sends nothing over the network. In
 
 ---
 
-**Tiếng Việt:** văn phòng pixel cho các session của Claude Code. Mặc định là tiếng Việt, đổi sang tiếng Anh ở Tùy chọn, tab "Chung".
+**Tiếng Việt:** văn phòng pixel cho các session của Claude Code. Mặc định là tiếng Việt, đổi sang tiếng Anh ở Tùy chọn, tab "Chung". Bản cho Google Antigravity và ChatGPT (Codex) đang được chuẩn bị.

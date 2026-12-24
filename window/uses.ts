@@ -19,7 +19,7 @@ const THINGS: Record<string, How> = {
   lava: { emote: 'idea' }, cattree: { emote: 'heart' }, fish: { emote: 'heart' }, gumball: { emote: 'star' }, bag: { emote: 'angry', load: 'wide' }, jukebox: { emote: 'music', isDance: true }, claw: { emote: 'game' },
   popcorn: { emote: 'star', held: 'cup' }, piano: { emote: 'music' }, pool: { emote: 'ball' }, pingpong: { emote: 'ball' }, ballpit: { emote: 'laugh', load: 'wide' }, statue: { emote: 'cool' },
   bunch: { emote: 'heart' }, snacks: { emote: 'coin' }, canbooth: { emote: 'star', load: 'wide' }, tent: { emote: 'question' }, crystal: { emote: 'idea' }, striker: { emote: 'star', load: 'wide' }, food: { emote: 'coffee', held: 'cup' },
-  speaker: { emote: 'music', isDance: true }, pond: { emote: 'laugh', load: 'wide' }, ticket: { emote: 'coin' }, photo: { emote: 'laugh' }, dance: { emote: 'music', isDance: true },
+  speaker: { emote: 'music', isDance: true }, pond: { emote: 'laugh', load: 'wide' }, donate: { emote: 'coin' }, photo: { emote: 'laugh' }, dance: { emote: 'music', isDance: true },
 }
 // The corner and the side table of each decoration, in the order of KITS.
 const KITS: readonly { corner: How; side: How }[] = [
@@ -33,7 +33,7 @@ const PLACES: Record<string, readonly (readonly [x: number, y: number, isFacingL
   claw: [[22, 6, true]], canbooth: [[-10, 13, false]], bag: [[19, 4, true], [33, 8, true, true]], striker: [[24, 2, true], [39, 4, true, true]],
   food: [[-11, 8, false], [9, 9, true]], pingpong: [[-26, -27, false], [26, -27, true], [-52, -7, false, true], [-42, 4, false, true]], jukebox: [[-22, 5, false]], speaker: [[-22, 5, false]],
   piano: [[-24, 14, false], [-3, 15, false, true]], dance: [[-22, -16, false], [8, -14, true], [-7, -5, false], [23, -5, true]],
-  pool: [[-26, -27, false], [26, -27, true], [47, -4, true, true], [58, 6, true, true]], pond: [[-15, -25, false], [15, -25, true]], ticket: [[-8, 8, false]], cattree: [[-5, 9, false]],
+  pool: [[-26, -27, false], [26, -27, true], [47, -4, true, true], [58, 6, true, true]], pond: [[-15, -25, false], [15, -25, true]], donate: [[-25, 5, false]], cattree: [[-5, 9, false]],
   ballpit: [[-13, -8, false], [13, -8, true], [-47, 4, false, true]], statue: [[22, 6, true]], photo: [[25, 7, true]],
 }
 

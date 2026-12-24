@@ -11,7 +11,7 @@ import type { Spot } from './world'
 
 export type Part =
   | 'arch' | 'fishbooth' | 'fishshut' | 'snacks' | 'bunch' | 'fruit' | 'crate' | 'booth' | 'canbooth' | 'tent' | 'crystal' | 'striker'
-  | 'foodback' | 'food' | 'table' | 'stool' | 'stage' | 'mic' | 'speaker' | 'trio' | 'pond' | 'ticket' | 'crates' | 'lampcrate' | 'bigtop' | 'spread' | 'photo'
+  | 'foodback' | 'food' | 'table' | 'stool' | 'stage' | 'mic' | 'speaker' | 'trio' | 'pond' | 'donate' | 'crates' | 'lampcrate' | 'bigtop' | 'spread' | 'photo'
 export type Role = 'seller' | 'teller' | 'cook' | 'singer' | 'clerk' | 'poser'
 // base: where it touches the ground; sort: its place in the depth when that is not its base; deep: how far back nobody can walk, nothing when it is flat or hangs.
 // step: the picture has other steps than a blink of its lamps, one each so many seconds.
@@ -85,11 +85,11 @@ const TENT: Block = {
   papers: [[78, 78, 36, 46, 30]],
   lanes: [{ y: 14, via: 94, stops: [94, 110] }, { y: 60, via: 92, stops: [20, 40, 60, 80] }, { y: 88, via: 66, stops: [54, 70] }, { y: 128, via: 62, stops: [38, 56, 74, 94] }],
   items: [
-    { part: 'ticket', x: 125, base: 40, half: 14, tall: 44, deep: 10 },
+    { part: 'donate', x: 123, base: 40, half: 18, tall: 53, deep: 10 },
     { part: 'bigtop', x: 122, base: 96, half: 41, tall: 54, deep: 14 },
     { part: 'lampcrate', x: 13, base: 134, half: 9, tall: 23, deep: 8 }, { part: 'crate', x: 150, base: 134, half: 9, tall: 14, deep: 8 },
   ],
-  figures: [{ role: 'clerk', x: 125, y: 40 }],
+  figures: [{ role: 'clerk', x: 123, y: 40 }],
   seats: [{ x: 150, base: 134 }],
   homes: [
     { id: 'pool', x: 42, base: 46, without: { items: [{ part: 'pond', x: 42, base: 44, half: 34, tall: 31, deep: 22 }] } },

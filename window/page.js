@@ -429,7 +429,6 @@
     "Xương rồng": "Cactus",
     "Khách thường": "Regular guest",
     Shop: "Shop",
-    "Ủng hộ tác giả": "Support the author",
     "Bấm để xem cách ủng hộ": "Click to see how to support",
     "Văn phòng này miễn phí. Nếu nó làm bạn vui, bạn có thể mời tác giả một ly trà đá.": "This office is free. If it makes you smile, you can treat the author to an iced tea.",
     "Quét bằng app ngân hàng hoặc MoMo": "Scan with your bank app or MoMo (Vietnam bank accounts only)",
@@ -516,7 +515,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 41;
+  var LOOK = 42;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var HOUR_MS = 60 * 60000;
@@ -4950,7 +4949,7 @@
     food: { emote: "coffee", held: "cup" },
     speaker: { emote: "music", isDance: true },
     pond: { emote: "laugh", load: "wide" },
-    ticket: { emote: "coin" },
+    donate: { emote: "coin" },
     photo: { emote: "laugh" },
     dance: { emote: "music", isDance: true }
   };
@@ -4985,7 +4984,7 @@
     dance: [[-22, -16, false], [8, -14, true], [-7, -5, false], [23, -5, true]],
     pool: [[-26, -27, false], [26, -27, true], [47, -4, true, true], [58, 6, true, true]],
     pond: [[-15, -25, false], [15, -25, true]],
-    ticket: [[-8, 8, false]],
+    donate: [[-25, 5, false]],
     cattree: [[-5, 9, false]],
     ballpit: [[-13, -8, false], [13, -8, true], [-47, 4, false, true]],
     statue: [[22, 6, true]],
@@ -6174,12 +6173,12 @@
     papers: [[78, 78, 36, 46, 30]],
     lanes: [{ y: 14, via: 94, stops: [94, 110] }, { y: 60, via: 92, stops: [20, 40, 60, 80] }, { y: 88, via: 66, stops: [54, 70] }, { y: 128, via: 62, stops: [38, 56, 74, 94] }],
     items: [
-      { part: "ticket", x: 125, base: 40, half: 14, tall: 44, deep: 10 },
+      { part: "donate", x: 123, base: 40, half: 18, tall: 53, deep: 10 },
       { part: "bigtop", x: 122, base: 96, half: 41, tall: 54, deep: 14 },
       { part: "lampcrate", x: 13, base: 134, half: 9, tall: 23, deep: 8 },
       { part: "crate", x: 150, base: 134, half: 9, tall: 14, deep: 8 }
     ],
-    figures: [{ role: "clerk", x: 125, y: 40 }],
+    figures: [{ role: "clerk", x: 123, y: 40 }],
     seats: [{ x: 150, base: 134 }],
     homes: [
       { id: "pool", x: 42, base: 46, without: { items: [{ part: "pond", x: 42, base: 44, half: 34, tall: 31, deep: 22 }] } },
@@ -8556,15 +8555,23 @@ ${words.slice(gap + 1)}`;
         }
     }, ...[8, 112].map((x) => (pix) => ball(pix, x + 6, 9, 5, 5, TEAL3, { steps: 4 })), (pix) => pix.rows(cx - 5, 0, ["....gg....", "...gbbs...", "ggggbbbsss", ".gbbbbbss.", "..gbbbs...", ".gbs..bss."], { g: "#ffe9a8", b: "#e9bd55", s: "#c08f35" }))();
   };
-  var ticketBooth = () => lay(56, 88)((pix) => slab(pix, 6, 22, 44, 66, BRICK, 0), (pix) => {
-    for (let x = 8;x < 48; x += 8)
-      pix.rect(x, 62, 4, 22, CREAM6.base).rect(x, 62, 1, 22, CREAM6.light);
-  }, (pix) => {
-    pix.box(12, 28, 32, 26, "#e8b56c", 4).rect(14, 44, 28, 10, "#c98d55");
-  }, (pix) => board3(pix, 3, 53, 50, 5, PINE), (pix) => pix.box(17, 62, 22, 19, CREAM6.light, 1).rect(18, 62, 20, 1, CREAM6.glint).rect(18, 80, 20, 1, CREAM6.shade), (_pix, all) => all.rows(21, 66, ["..llr...rrr..", ".lllrr.rrrrr.", "lllrrrrrrrrrs", "llrrrrrrrrrrs", "lrrrrrrrrrrss", ".rrrrrrrrrss.", "..rrrrrrrss..", "...rrrrrss...", "....rrrss....", ".....rss.....", "......s......"], { l: "#f3a49a", r: "#d64a42", s: "#9c2f35" }), canopy(0, 4, 56, 17, BRICK, CREAM6, 7, 9), (_pix, all) => {
-    for (const x of [8, 19, 30, 41])
-      bulb2(all, x + 2, 20);
-  }, (pix) => ball(pix, 28, 4, 3.4, 3.4, HONEY, { steps: 4 }))();
+  var SIGN = {
+    D: ["aaaa.", "a...a", "a...a", "a...a", "a...a", "a...a", "aaaa."],
+    O: [".aaa.", "a...a", "a...a", "a...a", "a...a", "a...a", ".aaa."],
+    N: ["a...a", "aa..a", "aa..a", "a.a.a", "a..aa", "a..aa", "a...a"],
+    A: [".aaa.", "a...a", "a...a", "aaaaa", "a...a", "a...a", "a...a"],
+    T: ["aaaaa", "..a..", "..a..", "..a..", "..a..", "..a..", "..a.."],
+    E: ["aaaaa", "a....", "a....", "aaaa.", "a....", "a....", "aaaaa"],
+    M: ["a...a", "aa.aa", "a.a.a", "a.a.a", "a...a", "a...a", "a...a"],
+    " ": []
+  };
+  var CODE = ["aaaaa.a.a..a.aaaaa", "a...a..aa.a..a...a", "a.a.a.a..aa..a.a.a", "a...a..a.a.a.a...a", "aaaaa.a.aa.a.aaaaa", "......aa..a.......", "a.aa.a.a.aa.a.aa.a", ".a..aa..a..a.a..a.", "aa.a..aa.aa..aa.aa", ".a.aa.a.a..a.a..a.", "a..a.a..aa.a..aa.a", ".aa..a.a..a.a.a.a.", "......a.aa..aa..aa", "aaaaa..a.a.a..a.a.", "a...a.aa..aa.a.aa.", "a.a.a..a.a..a.a..a", "a...a.a.aa.a.aa.a.", "aaaaa..aa..a.a.aaa"];
+  var donateBooth = () => lay(76, 106)((pix) => slab(pix, 8, 34, 60, 72, TEAL3, 0), (pix) => pix.box(18, 37, 40, 24, "#e8b56c", 4).rect(20, 52, 36, 9, "#c98d55"), (pix) => board3(pix, 4, 60, 68, 5, PINE), (pix) => pix.box(17, 66, 42, 39, "#fffaf0", 1).rect(18, 66, 40, 1, "#ffffff").rect(18, 104, 40, 1, CREAM6.base), (_pix, all) => CODE.forEach((row, y) => [...row].forEach((dot, x) => dot === "a" && all.rect(20 + x * 2, 68 + y * 2, 2, 2, NIGHT4))), canopy(1, 15, 74, 16, ROSE3, CREAM6, 9, 6), bulbs2(5, 30, 66, 7), (pix) => slab(pix, 5, 1, 66, 15, HONEY, 1).rect(7, 3, 62, 11, CREAM6.light), (_pix, all) => {
+    [..."DONATE ME"].reduce((x, letter) => {
+      all.rows(x, 5, SIGN[letter], { a: BRICK.shade });
+      return x + (letter === " " ? 5 : 7);
+    }, 8);
+  })();
   var stageBack = () => lay(152, 122)(postAt(4, 10, 98, WOOD, 6), postAt(142, 10, 98, WOOD, 6), (pix) => {
     for (let x = 10;x < 142; x += 1) {
       const k = (x + 60) % 11, c = k < 2 ? BRICK.light : k < 6 ? BRICK.base : k < 9 ? BRICK.shade : BRICK.deep;
@@ -8890,11 +8897,11 @@ ${words.slice(gap + 1)}`;
   var LAMPS3 = 0.7;
   var TAIL2 = 72;
   var canBooth = () => gameBooth().put(cans(), 10, 48);
-  var [WINDOW, LIGHT] = [{ x: 12, y: 28, w: 32, h: 25 }, ["#e8b56c", "#c98d55"]];
-  var ticketBooth2 = () => {
-    const booth = ticketBooth();
+  var [WINDOW, LIGHT] = [{ x: 18, y: 37, w: 40, h: 23 }, ["#e8b56c", "#c98d55"]];
+  var donateBooth2 = () => {
+    const booth = donateBooth();
     const clerk = bust(STAFF.clerk, "happy");
-    return booth.over(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, (color, x, y) => LIGHT.includes(color) ? clerk.get(x + 9, y - 20) ?? color : color);
+    return booth.over(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, (color, x, y) => LIGHT.includes(color) ? clerk.get(x - 1, y - 27) ?? color : color);
   };
   var STILL2 = {
     arch: arch2,
@@ -8913,7 +8920,7 @@ ${words.slice(gap + 1)}`;
     stage: stageBack,
     mic: micStand,
     trio,
-    ticket: ticketBooth2,
+    donate: donateBooth2,
     crates,
     lampcrate: lampCrate,
     bigtop: bigTop,
@@ -9384,7 +9391,7 @@ ${words.slice(gap + 1)}`;
   }
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/support.ts
-  var CODE = "support.png";
+  var CODE2 = "support.png";
   var SPONSORS = "";
   function newSupport(root, ready) {
     root.append(make("p", "", tr("Văn phòng này miễn phí. Nếu nó làm bạn vui, bạn có thể mời tác giả một ly trà đá.")));
@@ -9401,7 +9408,7 @@ ${words.slice(gap + 1)}`;
       root.append(frame);
       ready();
     };
-    code.src = CODE;
+    code.src = CODE2;
   }
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/wardrobe.ts
@@ -9471,7 +9478,7 @@ ${words.slice(gap + 1)}`;
   var POLL_MS = 1000;
   var QUIET_MS = 8000;
   var NOBODY = { rooms: [], moreRooms: 0, limits: [], work: [] };
-  var SIGN = { height: 25, letter: 13, edge: 8, most: 1.8 };
+  var SIGN2 = { height: 25, letter: 13, edge: 8, most: 1.8 };
   var SLACK = 4;
   var byId = (id) => document.getElementById(id);
   var canvas = byId("view");
@@ -9578,7 +9585,7 @@ ${words.slice(gap + 1)}`;
     document.body.style.setProperty("--suite", view.isRows ? "" : `${Math.round(POD * view.zoom / view.dpr)}px`);
     const columns = Math.max(1, Math.floor((view.width + SLACK) / POD));
     world.across = view.isRows ? columns * POD : null;
-    view.sign = Math.max(1, Math.min(SIGN.most, view.zoom / view.dpr / 2));
+    view.sign = Math.max(1, Math.min(SIGN2.most, view.zoom / view.dpr / 2));
     const scale = [view.isRows, view.zoom, columns].join();
     if (scale !== scaled2) {
       world.rows = [];
@@ -9590,8 +9597,8 @@ ${words.slice(gap + 1)}`;
       for (const bay of world.bays)
         if (bay.size > 1 && !bay.isLeaving)
           Object.assign(bay, { size: POD, isPlaced: false });
-      board4.style.setProperty("--sign", `${SIGN.height * view.sign}px`);
-      board4.style.setProperty("--letter", `${SIGN.letter * view.sign}px`);
+      board4.style.setProperty("--sign", `${SIGN2.height * view.sign}px`);
+      board4.style.setProperty("--letter", `${SIGN2.letter * view.sign}px`);
     }
     scaled2 = scale;
     document.body.classList.toggle("is-rows", view.isRows);
@@ -9898,7 +9905,7 @@ ${words.slice(gap + 1)}`;
   }
   var roomHere = () => pointer === null || isMenuOpen() ? undefined : roomAt(suiteNow(), handNow());
   var propHere = () => pointer === null ? undefined : propAt(propsOf(world.bays, floorNow(), floorNow().fair), handNow());
-  var boothHere = () => isSupported && !isMenuOpen() && propHere()?.id.startsWith("fair/ticket") === true;
+  var boothHere = () => isSupported && !isMenuOpen() && propHere()?.id.startsWith("fair/donate") === true;
   var LEAVES_MOST = 80;
   function knock() {
     const prop = propHere();
@@ -10060,11 +10067,11 @@ ${words.slice(gap + 1)}`;
         pile3.onpointerleave = pile3.onblur = () => hot = hot === bay.id ? null : hot;
       }
       const { style } = card.root;
-      const height = SIGN.height * sign2;
-      const x = Math.round((view.x + bay.spot.x + SIGN.edge) * zoom) / dpr;
+      const height = SIGN2.height * sign2;
+      const x = Math.round((view.x + bay.spot.x + SIGN2.edge) * zoom) / dpr;
       const top = Math.round((view.y + bay.spot.y) * zoom) / dpr;
       const y = Math.round(top + (BAND * unit - height) / 2);
-      const width = Math.round((bay.size - 2 * SIGN.edge) * unit);
+      const width = Math.round((bay.size - 2 * SIGN2.edge) * unit);
       const [transform, wide, clear] = [`translate(${x}px, ${y}px)`, `${width}px`, bay.isLeaving ? "0.4" : "1"];
       if (style.transform !== transform)
         style.transform = transform;
@@ -10072,7 +10079,7 @@ ${words.slice(gap + 1)}`;
         style.width = wide;
       if (style.opacity !== clear)
         style.opacity = clear;
-      card.fill(bay.room, bay.kit, Math.round((POD - 2 * SIGN.edge) * unit), SIGN.letter * sign2);
+      card.fill(bay.room, bay.kit, Math.round((POD - 2 * SIGN2.edge) * unit), SIGN2.letter * sign2);
       card.run(world.isStill ? 0 : world.time);
       const { style: spot } = card.pile;
       const box2 = pileBox(bay);
@@ -10253,7 +10260,7 @@ ${words.slice(gap + 1)}`;
     if (room !== undefined)
       return under(tipOfRoomAt(room));
     if (boothHere())
-      return under({ title: tr("Ủng hộ tác giả"), note: tr("Bấm để xem cách ủng hộ") });
+      return under({ title: "Donate me", note: tr("Bấm để xem cách ủng hộ") });
     if (isOnBoard())
       return under(tipOfBoard(limits, todayOf(work, Date.now())));
     const here = bayHere();
@@ -10682,7 +10689,7 @@ ${words.slice(gap + 1)}`;
     if (isSupported)
       return;
     isSupported = true;
-    const button = Object.assign(make("button", "wide", tr("Ủng hộ tác giả")), { type: "button", onclick: openSupport });
+    const button = Object.assign(make("button", "wide", "Donate me"), { type: "button", onclick: openSupport });
     pageOf("general").append(button);
   });
   function showOptions(isOpen) {

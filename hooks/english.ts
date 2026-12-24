@@ -229,7 +229,6 @@ export const EN = {
   'Xương rồng': 'Cactus',
   'Khách thường': 'Regular guest',
   'Shop': 'Shop',
-  'Ủng hộ tác giả': 'Support the author',
   'Bấm để xem cách ủng hộ': 'Click to see how to support',
   'Văn phòng này miễn phí. Nếu nó làm bạn vui, bạn có thể mời tác giả một ly trà đá.': 'This office is free. If it makes you smile, you can treat the author to an iced tea.',
   'Quét bằng app ngân hàng hoặc MoMo': 'Scan with your bank app or MoMo (Vietnam bank accounts only)',

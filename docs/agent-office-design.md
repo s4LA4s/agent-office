@@ -190,9 +190,9 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - Mỗi món của shop có **một chỗ cố định**. Món chưa mua hoặc đang cất thì chỗ đó có thứ khác, ví dụ gian cá đóng cửa cuốn, hồ câu vịt, loa thùng, bảng chụp hình. Vì vậy chưa mua gì hội chợ vẫn đầy.
 - Khách đi theo con đường lát đá. Mỗi khu có vài "làn" (`lanes`), mỗi làn có một điểm trên đường (`via`) và các chỗ đứng. Khách ở hội chợ chơi, ngồi ghế nhựa, hoặc nhảy nhiều hơn khách ở văn phòng.
 - Trò có hai người chơi thì có thể có người đứng xem. Sàn nhảy có bốn chỗ. Đủ hai người thì bóng bàn bay qua lại.
-- Người của hội chợ luôn ở đó: thầy bói, đầu bếp, ca sĩ, người bán vé, người bán bóng bay. Họ không nằm trong sổ khách.
+- Người của hội chợ luôn ở đó: thầy bói, đầu bếp, ca sĩ, người đứng quầy Donate me, người bán bóng bay. Họ không nằm trong sổ khách.
 - Chuyển động nhẹ, hai hoặc ba nhịp: đèn, đèn lồng, khói bếp, sàn nhảy, vịt, thước đo sức, loa. Chi phí đo được không cao hơn bản trước.
-- **Quầy vé có hình trái tim là quầy ủng hộ tác giả.** Bấm vào thì mở bảng có mã QR ngân hàng và nút tới GitHub Sponsors (`window/support.ts`). Tab "Chung" trong Tùy chọn cũng có nút này, vì dải ngang không có hội chợ. Chưa có ảnh `window/support.png` và chưa có link thì quầy chỉ là quầy vé, và không có nút nào hiện. Văn phòng không bao giờ tự nhắc người dùng ủng hộ.
+- **Quầy "Donate me"** có một mã QR nhỏ, chỉ để trang trí. Bấm vào thì hiện mã QR ngân hàng thật cỡ lớn ở giữa cửa sổ, và nút tới GitHub Sponsors khi có link (`window/support.ts`). Tab "Chung" trong Tùy chọn cũng có nút này, vì dải ngang không có hội chợ. Chưa có ảnh `window/support.png` và chưa có link thì bấm vào quầy không mở gì. Văn phòng không bao giờ tự nhắc người dùng ủng hộ.
 - Muốn dời hay thêm gì thì chỉ sửa dữ liệu trong `window/fair.ts`. `tests/fair.test.ts` kiểm tra mọi chỗ đứng đều đi tới được và không món nào thiếu chỗ.
 
 ### 4.2.1 Advisor
