@@ -21,7 +21,7 @@ A large update of what there is to see. The work that the office shows did not c
 
 The fair goes on over a brook into a park and a garden. Guests ride the Ferris wheel and the carousel, share the swing, jump on the trampoline and dance on the dance machine.
 
-![The night fair and the park with everything bought](docs/1.3/park.png)
+![The night fair and the park with many things bought](docs/1.3/park.png)
 
 ### Ten things for the shop
 
