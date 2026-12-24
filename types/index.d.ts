@@ -84,6 +84,7 @@ export type Rack = { id: string; label: string; status: TaskEntry['status'] }
 export type FileCard = { key: string; name: string; folder: string; at: number; isAgain: boolean }
 
 // isAway: the app stopped the process of this session; its next message starts it again.
+// app: whose session it is, when it is not Claude's.
 export type Room = {
   id: string
   name: string
@@ -106,6 +107,7 @@ export type Room = {
   turnAt: number
   kit: number | null
   since: number | null
+  app?: 'codex'
 }
 
 // What one session did in the last day. turns: when each ended, and how long it took; files: when each last changed.

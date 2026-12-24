@@ -689,12 +689,20 @@ export function paintOwnScreen(ctx: Ctx, bay: Bay) {
 }
 
 // ---- the board on the wall with the limits of the account
+const isLimits = (page: readonly Limit[] | Today): page is readonly Limit[] => Array.isArray(page)
 export const BOARD = { x: 81, y: -49, w: 50, h: 22 }
 
-export function paintBoard(ctx: Ctx, limits: readonly Limit[], today: Today | null, now: number) {
+// whose: a small plate under the board, when there are limits of more than one app.
+export function paintBoard(ctx: Ctx, page: readonly Limit[] | Today, whose: string | null, now: number) {
+  if (whose !== null) {
+    fill(ctx, '#120d22', BOARD.x + 14, BOARD.y + BOARD.h - 1, 22, 7)
+    fill(ctx, '#3a3150', BOARD.x + 14.5, BOARD.y + BOARD.h - 1, 21, 6.5)
+    type(ctx, 4.5, '#ffe9a8', 'center')
+    ctx.fillText(whose, BOARD.x + 25, BOARD.y + BOARD.h + 4)
+  }
   stamp(ctx, 'limit-board', limitBoard, BOARD.x, BOARD.y)
-  if (today !== null) return paintToday(ctx, today)
-  const rows = limits.slice(0, 2)
+  if (!isLimits(page)) return paintToday(ctx, page)
+  const rows = page.slice(0, 2)
   if (rows.length === 0) {
     type(ctx, 5, '#7f8bb0', 'center')
     ctx.fillText(tr('chưa có số liệu'), BOARD.x + 25, BOARD.y + 13)

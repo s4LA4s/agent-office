@@ -8,7 +8,7 @@ import { tr, trIfOurs } from './tongue'
 import type { Text } from './tongue'
 
 // Raise it when Office changes shape, or when the window's page changes: panes then drop what they kept, and an open window loads its page again.
-export const LOOK = 43
+export const LOOK = 44
 const DARK_MS = 10 * 60_000
 const GONE_MS = 20 * 60_000
 const SILENT_MS = 60_000

@@ -1,1 +1,1 @@
-{ "name": "agent-office", "version": "1.1.1", "description": "Draws every Claude session as a pixel-art office room: who is working, on what, and when Claude needs you", "license": "MIT", "types": "./types/index.d.ts" }
+{ "name": "agent-office", "version": "1.2.0", "description": "Draws every Claude session, and every session of the Codex app, as a pixel-art office room: who is working, on what, and who needs you", "license": "MIT", "types": "./types/index.d.ts" }

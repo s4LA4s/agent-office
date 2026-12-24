@@ -59,6 +59,7 @@ export function newCard(showAll: () => void): Card {
   function fill(room: Room, tube: number, wide: number, letter: number) {
     if (root.getAttribute('aria-label') !== room.name) root.setAttribute('aria-label', room.name)
     neon.light(room.name, tube, wide, letter)
+    root.toggleAttribute('data-codex', room.app === 'codex')
     pile.hidden = room.files.length === 0
     if (pile.hidden) return
     const words = tr('{n} file', { n: room.files.length })

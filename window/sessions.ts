@@ -1,7 +1,7 @@
 import type { Room } from '../types'
 import { make, write } from './dom'
 import { explain } from './tips'
-import { inOrder, matches, statusOf, summaryOf, tipOfRoom } from './words'
+import { appOf, inOrder, matches, statusOf, summaryOf, tipOfRoom } from './words'
 import { tr } from '../hooks/tongue'
 
 type Does = { go: (id: string) => void; start: (room: Room) => void; hide: (id: string) => void; bring: (id: string) => void }
@@ -50,9 +50,10 @@ export function newSessions(drawer: HTMLElement, toggle: HTMLButtonElement, does
     explain(row.area, () => (row.name.scrollWidth > row.name.clientWidth ? tipOfRoom(room, Date.now()) : null))
     row.area.setAttribute('aria-current', String(room.id === current))
     write(row.name, room.name)
+    row.area.toggleAttribute('data-codex', room.app === 'codex')
     write(row.state, more ? `${words} · ${more}` : words)
-    row.start.setAttribute('aria-label', tr('Mở {name} trong Claude', { name: room.name }))
-    explain(row.start, () => ({ title: tr('Mở trong Claude') }))
+    row.start.setAttribute('aria-label', tr('Mở {name} trong {app}', { name: room.name, app: appOf(room) }))
+    explain(row.start, () => ({ title: tr('Mở trong {app}', { app: appOf(room) }) }))
     write(row.side, isAway ? tr('Hiện') : '×')
     row.side.setAttribute('aria-label', tr(isAway ? 'Hiện lại phòng {name}' : 'Tạm ẩn phòng {name}', { name: room.name }))
     explain(row.side, () => (isAway ? { title: tr('Hiện lại phòng này') } : { title: tr('Tạm ẩn phòng này'), note: tr('Session không bị ảnh hưởng. Phòng hiện lại khi bạn nhắn tiếp.') }))

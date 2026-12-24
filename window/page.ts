@@ -1,5 +1,5 @@
 import { RARE } from '../hooks/people/rare'
-import { moodOf } from '../hooks/rooms'
+import { floorOf, moodOf } from '../hooks/rooms'
 import type { Look } from '../hooks/settings'
 import type { Figure, FileCard, Limit, Office, Room, Work } from '../types'
 import { newCard, newList } from './cards'
@@ -35,6 +35,9 @@ import { guestOf, scene, sceneOf, setHead, setScene } from './scene'
 import { BOOK, TREATS, buy, meet, payFor, readPurse, spend, store } from './shop'
 import type { Purse } from './shop'
 import type { WareId } from './wares'
+import { asCodex, recordsOf } from '../hooks/codex'
+import type { CodexReport } from '../hooks/codex'
+import { DEFAULTS } from '../hooks/settings'
 import { newSessions } from './sessions'
 import { seatsOf, solidsOf } from './solids'
 import type { Ground } from './solids'
@@ -58,6 +61,7 @@ type Report = { look?: number; at: number; office: Office }
 declare global {
   interface Window {
     showOffice: (report: Report) => void
+    showCodex: (at: number, report: CodexReport) => void
     fileOpened: (words: string, how: string) => void
   }
 }
@@ -85,6 +89,7 @@ const drawer = byId('drawer')
 const toggle = byId<HTMLButtonElement>('sessions')
 const calls = { before: byId<HTMLButtonElement>('before'), after: byId<HTMLButtonElement>('after') }
 const file = location.hash.slice(1)
+const besideIt = (name: string) => file.replace(/office\.js$/, name)
 
 const grip = byId('grip')
 const pin = byId('top')
@@ -141,6 +146,7 @@ let nextEventAt = 60 + Math.random() * 90
 let isLaserOn = false
 let guests: Guest[] = []
 let limits: readonly Limit[] = []
+let codexLimits: readonly Limit[] = []
 let heard: Heard = { look: 0, at: Date.now() }
 let touchedAt = 0
 let pointer: Spot | null = null
@@ -382,14 +388,15 @@ function paint() {
     on.restore()
   }
   const plates = { shop: tr('{n} xu', { n: purse.coins }), library: `${metNow()}/${BOOK.length}` }
-  const counted = isTodayShown() ? todayOf(work, Date.now()) : null
+  const page = pageNow()
+  const counted = page === 'today' ? todayOf(work, Date.now()) : page === 'codex' ? codexLimits : limits
   const standing = world.bays.map(({ spot, size, kit, isMirrored, built, room, row }) => [spot, size, kit, isMirrored, [...built], room.racks.length, row])
   // Whatever stands still, and nobody can stand behind. The lights of a feast change on the same beat as in paint.ts.
-  const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS) % 2, isShaking(world.time) ? world.time : 0, counted ?? limits, world.rows, standing, purse.owned, purse.stored, rooms, plates])
+  const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS) % 2, isShaking(world.time) ? world.time : 0, page, codexLimits.length > 0, counted, world.rows, standing, purse.owned, purse.stored, rooms, plates])
   scenery(ctx, key, on => {
     moveOn(on, 0, 0)
     paintHall(on, -left - 1, width - left + 1, -top, height - top, world.time)
-    paintBoard(on, limits, counted, Date.now())
+    paintBoard(on, counted, page === 'today' || codexLimits.length === 0 ? null : page === 'codex' ? 'Codex' : 'Claude', Date.now())
     paintScreens(on, row => row > 0)
     moveOn(on, 0, 0)
     if (world.rows.length > 0) paintLoungeGround(on, -left - 1, width - left + 1, floor.end, height - top, world.time)
@@ -485,12 +492,20 @@ const TALK = { letter: 11, seconds: 4, least: 9, more: 11, gap: 9, call: 26 }
 // The board on the wall has two pages. It turns by itself, and a click turns it for a while.
 const PAGES = { limits: 9, today: 5, held: 10 }
 let work: Work[] = []
-let turnedPage = { isToday: false, at: -Infinity }
-function isTodayShown(): boolean {
-  if (chosen.board !== 0) return chosen.board === 2
-  if (world.time - turnedPage.at < PAGES.held) return turnedPage.isToday
+type Page = 'claude' | 'codex' | 'today'
+let turnedPage: { page: Page; at: number } = { page: 'claude', at: -Infinity }
+// Claude and Codex have limits of their own. Whoever is not used has no page.
+function pagesNow(): Page[] {
+  const apps: Page[] = [...(limits.length > 0 || codexLimits.length === 0 ? (['claude'] as const) : []), ...(codexLimits.length > 0 ? (['codex'] as const) : [])]
 
-  return world.time % (PAGES.limits + PAGES.today) >= PAGES.limits
+  return chosen.board === 1 ? apps : chosen.board === 2 ? ['today'] : [...apps, 'today']
+}
+function pageNow(): Page {
+  const pages = pagesNow()
+  if (world.time - turnedPage.at < PAGES.held && pages.includes(turnedPage.page)) return turnedPage.page
+  let left = world.time % pages.reduce((sum, page) => sum + (page === 'today' ? PAGES.today : PAGES.limits), 0)
+
+  return pages.find(page => (left -= page === 'today' ? PAGES.today : PAGES.limits) < 0) ?? pages[0]!
 }
 
 let caught: Caught | null = null
@@ -770,7 +785,7 @@ const asks: Ask[] = []
 let askCount = 0
 
 // told: what to do with the answer; null when nobody answers.
-function ask(verb: 'file' | 'open' | 'set' | 'look', about: string, told: Ask['told'] = () => {}) {
+function ask(verb: 'file' | 'open' | 'codex' | 'set' | 'look', about: string, told: Ask['told'] = () => {}) {
   askCount += 1
   asks.push({ words: `${Date.now().toString(36)}${askCount}.${verb}.${about}`, at: 0, told })
   if (asks.length === 1) sendAsk()
@@ -790,7 +805,7 @@ function endAsk(how: string | null) {
 function listenForAnswer(one: Ask) {
   if (asks[0] !== one) return
   if (Date.now() - one.at > ANSWER_MS) return endAsk(null)
-  run(file.replace(/office\.js$/, 'opened.js'))
+  run(besideIt('opened.js'))
   setTimeout(() => listenForAnswer(one), 300)
 }
 window.fileOpened = (words, how) => {
@@ -814,14 +829,15 @@ function openFile({ key, name }: FileCard) {
   })
 }
 
-function openSession({ id, name }: Room) {
+function openSession({ id, name, app: whose }: Room) {
+  const app = whose === 'codex' ? 'Codex' : 'Claude'
   const hex = id.replaceAll('-', '')
   if (!/^[0-9a-f]{32}$/.test(hex)) return
-  say(tr('Đang mở {name} trong Claude…', { name }), ANSWER_MS / 1000)
-  ask('open', hex, how => {
+  say(tr('Đang mở {name} trong {app}…', { name, app }), ANSWER_MS / 1000)
+  ask(whose === 'codex' ? 'codex' : 'open', hex, how => {
     if (how === null) say(`${tr('Chưa mở được {name}.', { name })} ${noHelper()}`, 10)
-    else if (how === 'shown') say(tr('Đã mở {name} trong Claude.', { name }), 3)
-    else say(tr('Không thấy {name} trong app Claude.', { name }), 6)
+    else if (how === 'shown') say(tr('Đã mở {name} trong {app}.', { name, app }), 3)
+    else say(tr('Không thấy {name} trong app {app}.', { name, app }), 6)
   })
 }
 
@@ -883,7 +899,7 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
   const room = roomHere()
   if (room !== undefined) return under(tipOfRoomAt(room))
   if (boothHere()) return under({ title: 'Donate me', note: tr('Bấm để xem cách ủng hộ') })
-  if (isOnBoard()) return under(tipOfBoard(limits, todayOf(work, Date.now())))
+  if (isOnBoard()) return under(pageNow() === 'codex' ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr('Hạn mức token của Codex')) : tipOfBoard(limits, todayOf(work, Date.now())))
   const here = bayHere()
   if (here === undefined) return null
   const { bay, spot } = here
@@ -893,7 +909,7 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
   if (!isOnSign(spot)) return null
   const tip = tipOfRoom(bay.room, Date.now())
 
-  return under({ ...tip, note: [tip.note, howOf()].filter(Boolean).join('\n') })
+  return under({ ...tip, note: [tip.note, howOf(bay.room)].filter(Boolean).join('\n') })
 }
 
 const sessions = newSessions(drawer, toggle, {
@@ -1091,6 +1107,18 @@ function show(whole: Office, words: string) {
   if (newest && performance.now() - touchedAt > QUIET_MS) goTo(newest.id, false)
 }
 
+// ---- two sources: a session of Claude writes for all of them, and the helper of the window reads what the Codex app does.
+let claude: { office: Office; words: string } | null = null
+let codex: { at: number; report: CodexReport } | null = null
+function refresh() {
+  const now = Date.now()
+  const others = codex === null || chosen.codex === 0 ? NOBODY : floorOf(recordsOf(codex.report, codex.at, now), now, { ...DEFAULTS, done: chosen.done, open: chosen.open })
+  const { office, words } = claude ?? { office: NOBODY, words: noneOpen() }
+  codexLimits = others.limits
+  show({ ...office, rooms: [...office.rooms, ...others.rooms.map(asCodex)], work: [...(office.work ?? []), ...others.work] }, words)
+}
+window.showCodex = (at, report) => (codex = { at, report })
+
 let pictures: Iterator<unknown> | null = null
 function prepare() {
   pictures ??= floorNow().fair ? preparing(floorNow().fair!) : null
@@ -1103,8 +1131,10 @@ window.showOffice = ({ look = 1, at, office }) => {
   if (reading === 'reload') location.reload()
   if (reading === 'reload' || reading === 'skip') return
   heard = { look, at }
-  if (reading === 'old') show(NOBODY, tr('Các session đang mở còn chạy bản cũ. Hãy nhắn một câu ở một session để nó lên bản mới.'))
-  else if (Date.now() - at < SILENT_MS) show(office, noneOpen())
+  if (reading === 'old') claude = { office: NOBODY, words: tr('Các session đang mở còn chạy bản cũ. Hãy nhắn một câu ở một session để nó lên bản mới.') }
+  else if (Date.now() - at < SILENT_MS) claude = { office, words: noneOpen() }
+  else return
+  refresh()
 }
 
 // A docked window takes a strip of the screen and gives it back a moment after it leaves: then the other sizes have their room again.
@@ -1128,12 +1158,17 @@ function watchPlace() {
 function poll() {
   watchScreen()
   if (pulledAt < Infinity) watchPlace()
-  if (Date.now() - heard.at > SILENT_MS) show(NOBODY, tr('Không có session Claude nào đang mở.'))
+  // Claude comes first when both are there; without Claude the window goes by itself.
+  if (Date.now() - heard.at > SILENT_MS) claude = null
+  if (claude === null && performance.now() > POLL_MS) refresh()
+  run(besideIt('codex.js'))
   run(file)
 }
 
 function run(url: string) {
   const script = document.createElement('script')
+  // In the order in which they were asked for.
+  script.async = false
   script.src = `${url}?${Date.now()}`
   script.onload = script.onerror = () => script.remove()
   document.head.append(script)
@@ -1197,7 +1232,7 @@ canvas.addEventListener('pointerdown', event => {
     const bay = signHere()
     if (room !== undefined) enter(room)
     else if (bay !== undefined) openSession(bay.room)
-    else if (isOnBoard()) turnedPage = { isToday: !isTodayShown(), at: world.time }
+    else if (isOnBoard()) turnedPage = { page: pagesNow()[(pagesNow().indexOf(pageNow()) + 1) % pagesNow().length]!, at: world.time }
     else if (boothHere()) openSupport()
     else knock()
 

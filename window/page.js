@@ -31,6 +31,58 @@
   var BOSS = { ...PLAIN, kind: "wide", hairColor: "#54434a", skin: "#eebb95", outfit: "suit", main: "#474b5f", legs: "#3f4256", role: "#b5473f", extra: "stern", spin: 3 };
   var COURIER = { ...PLAIN, hair: "short", skin: "#dba071", outfit: "jacket", main: "#4fb0a2", hat: "cap", hatColor: "#4fb0a2", role: "#f0b94a", legs: "#4a5270" };
 
+  // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/describe.ts
+  var LABEL_LENGTH = 24;
+  function clean(text, length) {
+    const line = text.replace(/[\p{C}\s]+/gu, " ").trim();
+    const letters = [...line];
+    return letters.length > length ? `${letters.slice(0, length - 1).join("").trimEnd()}…` : line;
+  }
+  var textOf = (value) => typeof value === "string" ? value : "";
+  var fileOf = (path) => textOf(path).split(/[\\/]/).pop() || "file";
+  function programOf(command) {
+    const word = command.trim().split(/\s+/)[0] ?? "";
+    return /^[\w.\-/\\:]+$/.test(word) ? fileOf(word) : "chạy lệnh";
+  }
+  function actOf(tool, input) {
+    switch (tool) {
+      case "Edit":
+      case "Write":
+        return { icon: "type", label: fileOf(input.file_path) };
+      case "NotebookEdit":
+        return { icon: "type", label: fileOf(input.notebook_path) };
+      case "Read":
+        return { icon: "read", label: fileOf(input.file_path) };
+      case "Grep":
+      case "Glob":
+        return { icon: "search", label: "tìm code" };
+      case "WebSearch":
+      case "WebFetch":
+        return { icon: "search", label: "tìm web" };
+      case "ToolSearch":
+        return { icon: "search", label: "tìm công cụ" };
+      case "Bash":
+      case "PowerShell":
+      case "Monitor":
+        return { icon: "run", label: textOf(input.description) || programOf(textOf(input.command)) };
+      case "Agent":
+        return { icon: "type", label: "giao việc" };
+      case "SendMessage":
+      case "SubagentHandback":
+        return { icon: "type", label: "nhắn tin" };
+      case "Skill":
+        return { icon: "read", label: "đọc skill" };
+      default:
+        return { icon: "type", label: tool.replace(/^mcp__.*?__/, "").replaceAll("_", " ") };
+    }
+  }
+  function describeCall(tool, input) {
+    if (tool.startsWith("mcp__ccd_"))
+      return null;
+    const act = actOf(tool, input);
+    return { ...act, label: clean(act.label, LABEL_LENGTH) };
+  }
+
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/people/tone.ts
   function hsl(hex) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -184,18 +236,201 @@
     known.set(key, person);
     return person;
   }
+  var isAlike = (a, b) => a.kind === b.kind || a.outfit === b.outfit || a.hat === b.hat && a.hat !== "none";
+  var TRIES = 400;
+  function saltFor(roomId, id, look, others) {
+    for (let tint = 0;tint < TRIES; tint += 1)
+      if (!others.some((one) => isAlike(one, personOf(roomId, { id, look, tint }))))
+        return tint;
+    return TRIES;
+  }
+  var leadOf = (roomId) => personOf(roomId, { id: "lead", look: 0, tint: 0 });
+  var advisorSalt = (roomId) => saltFor(roomId, "advisor", ADVISOR_LOOK, [leadOf(roomId)]);
+  var newcomerSalt = (roomId, id, look, present) => saltFor(roomId, id, look, [leadOf(roomId), personOf(roomId, { id: "advisor", look: ADVISOR_LOOK, tint: advisorSalt(roomId) }), ...present.map((one) => personOf(roomId, one))]);
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/record.ts
+  var SEATS = 8;
+  var REST_MS = 20000;
   var FAILED_MS = 5 * 60000;
+  var HANDOFF_MS = 30000;
+  var SAME_TRIP_MS = 5000;
+  var LOOKS = 8;
+  var KNOWN = ["Explore", "Plan", "general-purpose", "claude", "web-fetch", "code-reviewer"];
+  var NAME_LENGTH = 40;
+  var STEP_LENGTH = 90;
+  var newRecord = (id, name, now) => ({
+    v: 1,
+    id,
+    name: clean(name, NAME_LENGTH),
+    startedAt: now,
+    beatAt: now,
+    activeAt: now,
+    turn: "fresh",
+    isBlocked: false,
+    calls: [],
+    left: null,
+    steps: [],
+    agents: [],
+    tasks: [],
+    given: [],
+    handoffs: [],
+    advisor: null
+  });
+  var turnStarted = (r, now) => ({ ...r, turn: "working", isStuck: false, turnAt: now, activeAt: now });
   var DAY_MS = 24 * 60 * 60000;
+  function workAfter(r, now) {
+    if (r.turn !== "working" || r.turnAt === undefined)
+      return {};
+    const before = r.work ?? [];
+    const start = Math.max(r.turnAt, before.at(-1)?.[0] ?? 0);
+    return { work: [...before.filter(([at]) => now - at < DAY_MS), [now, now - start]] };
+  }
+  var turnEnded = (r, isFailed, now) => ({
+    ...r,
+    ...!isFailed && workAfter(r, now),
+    turn: isFailed ? "failed" : "ended",
+    calls: [],
+    advisor: quiet(r),
+    activeAt: now
+  });
+  var blocked = (r, isBlocked, now) => r.isBlocked === isBlocked ? r : { ...r, isBlocked, activeAt: now };
+  var leftOf = (used, size) => size ? Math.max(0, Math.min(100, Math.round((1 - used / size) * 20) * 5)) : null;
+  function started(calls, callId, act) {
+    return [...calls.filter((one) => one.endedAt === null && one.callId !== callId), { icon: act.icon, label: act.label, callId, endedAt: null }];
+  }
+  function finished(calls, callId, now) {
+    const ending = calls.find((one) => one.callId === callId && one.endedAt === null);
+    if (ending === undefined)
+      return calls;
+    const open = calls.filter((one) => one !== ending && one.endedAt === null);
+    return open.length > 0 ? open : [{ ...ending, endedAt: now }];
+  }
+  function withCalls(r, agentId, now, change) {
+    if (agentId === undefined)
+      return { ...r, calls: change(r.calls), activeAt: now };
+    if (!r.agents.some((one) => one.id === agentId))
+      return r;
+    return { ...r, activeAt: now, agents: r.agents.map((one) => one.id === agentId ? { ...one, calls: change(one.calls) } : one) };
+  }
+  var callStarted = (r, agentId, callId, act, now) => withCalls(r, agentId, now, (calls) => started(calls, callId, act));
+  var callEnded = (r, agentId, callId, now) => withCalls(r, agentId, now, (calls) => finished(calls, callId, now));
+  function seated(agents) {
+    const taken = new Set(agents.filter((one) => one.phase !== "ended").map((one) => one.seat));
+    return agents.map((one) => {
+      if (one.phase === "ended")
+        return one.seat === -1 ? one : { ...one, seat: -1 };
+      if (one.seat !== -1)
+        return one;
+      const seat = Array.from({ length: SEATS }, (_, i) => i).find((i) => !taken.has(i)) ?? -1;
+      taken.add(seat);
+      return seat === -1 ? one : { ...one, seat };
+    });
+  }
   function hash(text) {
     let sum = 7;
     for (const letter of text)
       sum = sum * 31 + letter.codePointAt(0) >>> 0;
     return sum;
   }
+  var lookOf = (type) => 1 + (KNOWN.includes(type) ? KNOWN.indexOf(type) : hash(type) % LOOKS);
+  function newcomer(r, id, type, now) {
+    const look = lookOf(type);
+    const tint = newcomerSalt(r.id, id, look, r.agents.filter((one) => one.phase !== "ended"));
+    return { id, type: clean(type, NAME_LENGTH), look, tint, seat: -1, phase: "running", calls: [], left: null, startedAt: now, endedAt: null };
+  }
+  var awake = (one) => ({ ...one, phase: "running", endedAt: null });
+  function agentStarted(r, id, type, now) {
+    const isKnown = r.agents.some((one) => one.id === id);
+    const agents = isKnown ? r.agents.map((one) => one.id === id ? awake(one) : one) : [...r.agents, newcomer(r, id, type, now)];
+    return { ...r, activeAt: now, agents: seated(agents) };
+  }
+  function handedOver(r, from, to, kind, now) {
+    if (from === to || r.handoffs.some((one) => one.from === from && one.to === to && now - one.at < SAME_TRIP_MS))
+      return r;
+    return { ...r, handoffs: [...r.handoffs, { id: `${from}>${to}@${now}`, from, to, kind, at: now }] };
+  }
+  var quiet = (r) => r.advisor === null ? null : { ...r.advisor, callId: null };
+  var PHASES = {
+    pending: "running",
+    running: "running",
+    waiting: "waiting",
+    idle: "waiting"
+  };
+  function agentsListed(r, list, now, asked = r.agents) {
+    let isChanged = false;
+    const agents = r.agents.map((one) => {
+      if (!asked.some((other) => other.id === one.id))
+        return one;
+      const found = list.find((other) => other.id === one.id);
+      const phase = PHASES[found?.status ?? ""] ?? "ended";
+      const left = found ? leftOf(found.tokenCount, found.contextWindowSize) : one.left;
+      if (phase === one.phase && left === one.left)
+        return one;
+      isChanged = true;
+      if (phase !== "ended")
+        return { ...one, phase, left, endedAt: null };
+      return { ...one, phase, left, calls: [], endedAt: one.endedAt ?? now };
+    });
+    if (!isChanged)
+      return r;
+    const before = new Map(r.agents.map((one) => [one.id, one.phase]));
+    const reporting = agents.filter((one) => one.phase === "ended" && before.get(one.id) !== "ended");
+    return reporting.reduce((all, { id }) => {
+      const found = list.find((other) => other.id === id);
+      return found?.status === "killed" ? all : handedOver(all, id, found?.parentId ?? "lead", "report", now);
+    }, { ...r, agents: seated(agents) });
+  }
+  var STATUSES = ["pending", "in_progress", "completed"];
+  var isItem = (item) => typeof item === "object" && item !== null && ("content" in item) && typeof item.content === "string" && ("status" in item) && STATUSES.includes(item.status);
+  function planChanged(r, input) {
+    if (Array.isArray(input.items)) {
+      return { ...r, steps: input.items.filter(isItem).map((item) => ({ text: clean(item.content, STEP_LENGTH), status: item.status })) };
+    }
+    const steps = r.steps.map((step) => ({ ...step }));
+    if (input.advance === true) {
+      const current = steps.find((step) => step.status === "in_progress");
+      if (current)
+        current.status = "completed";
+      const next = steps.find((step) => step.status === "pending");
+      if (next)
+        next.status = "in_progress";
+    }
+    if (Array.isArray(input.done)) {
+      for (const n of input.done) {
+        const step = steps[Number(n) - 1];
+        if (step)
+          step.status = "completed";
+      }
+    }
+    const chosen = steps[Number(input.start) - 1];
+    if (chosen)
+      chosen.status = "in_progress";
+    return { ...r, steps };
+  }
+  var FILES = 20;
+  function filesGiven(r, files) {
+    const before = new Map(r.given.map((file) => [file.path, file.at]));
+    const fresh = files.filter(({ path, at }) => at > (before.get(path) ?? -1)).map(({ path, at }) => ({ path, at, isAgain: before.has(path) }));
+    const rest = r.given.filter(({ path }) => !fresh.some((file) => file.path === path));
+    return { ...r, given: [...fresh, ...rest].slice(0, FILES) };
+  }
+  function pruned(r, now) {
+    const agents = r.agents.filter((one) => one.endedAt === null || now - one.endedAt < REST_MS);
+    const tasks = r.tasks.filter((one) => one.endedAt === null || now - one.endedAt < (one.status === "fail" ? FAILED_MS : REST_MS));
+    const handoffs = r.handoffs.filter((one) => now - one.at < HANDOFF_MS);
+    const isSame = agents.length === r.agents.length && tasks.length === r.tasks.length && handoffs.length === r.handoffs.length;
+    return isSame ? r : { ...r, agents, tasks, handoffs };
+  }
+  function limitsRead(r, list, now) {
+    if (list.length === 0)
+      return r;
+    const windows = list.map((one) => ({ kind: one.kind, used: one.percentUsed, resetsAt: Date.parse(one.resetsAt ?? "") || null }));
+    const isSame = JSON.stringify(windows) === JSON.stringify(r.limits?.windows);
+    return isSame && r.turn !== "working" ? r : { ...r, limits: { at: now, windows } };
+  }
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/settings.ts
+  var DEFAULTS = { done: 24, open: 72, lang: 0, auto: false, looks: {} };
   var LONGEST_HOURS = 7 * 24;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/english.ts
@@ -343,16 +578,15 @@
     "Không mở được {name}": "Couldn't open {name}",
     "Đang mở {name}…": "Opening {name}…",
     "Chưa mở được {name}.": "Couldn't open {name} yet.",
-    "Đang mở {name} trong Claude…": "Opening {name} in Claude…",
-    "Đã mở {name} trong Claude.": "Opened {name} in Claude.",
-    "Không thấy {name} trong app Claude.": "Can't find {name} in the Claude app.",
+    "Đang mở {name} trong {app}…": "Opening {name} in {app}…",
+    "Đã mở {name} trong {app}.": "Opened {name} in {app}.",
+    "Không thấy {name} trong app {app}.": "Can't find {name} in the {app} app.",
     "{n} session": "{n} {n|session|sessions}",
     "Chưa lưu được cho mọi session.": "Not saved for all sessions yet.",
     "Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới.": "Bought. The fair is hidden when the window is a top or bottom strip.",
     "Chưa có session nào đang mở.": "No session is open yet.",
     "Mọi session đều đang được ẩn.": "All sessions are hidden.",
     "Các session đang mở còn chạy bản cũ. Hãy nhắn một câu ở một session để nó lên bản mới.": "Open sessions still run the old version. Send a message in one to update it.",
-    "Không có session Claude nào đang mở.": "No Claude session is open.",
     'Hãy mở cửa sổ này bằng nút "Mở văn phòng" trong pane agent-office.': 'Open this window with the "Open office" button in the agent-office pane.',
     "chưa có số liệu": "no data yet",
     "Kiểu cửa sổ": "Window type",
@@ -369,8 +603,10 @@
     "Kín màn hình": "Fill screen",
     "Đang ẩn": "Hidden",
     "Không có session nào tên như vậy.": "No session has that name.",
-    "Mở {name} trong Claude": "Open {name} in Claude",
-    "Mở trong Claude": "Open in Claude",
+    "Mở {name} trong {app}": "Open {name} in {app}",
+    "Mở trong {app}": "Open in {app}",
+    "Phòng Codex": "Codex rooms",
+    "Hạn mức token của Codex": "Codex token limits",
     "Hiện": "Show",
     "Hiện lại phòng {name}": "Show {name}'s room",
     "Tạm ẩn phòng {name}": "Hide {name}'s room",
@@ -455,7 +691,7 @@
     "Đã xong": "Done",
     "{n} cần bạn": "{n} waiting",
     "{n} đang làm": "{n} working",
-    "Bấm để mở trong Claude. Chuột phải để trang trí.": "Click to open in Claude. Right-click to decorate.",
+    "Bấm để mở trong {app}. Chuột phải để trang trí.": "Click to open in {app}. Right-click to decorate.",
     "Khâu {at}/{all}: {text}": "Step {at}/{all}: {text}",
     "App đã tạm tắt session này. Nhắn tiếp là nó chạy lại.": "The app paused this session. Send a message to start it again.",
     "Context đã dùng": "Context used",
@@ -516,10 +752,127 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 43;
+  var LOOK = 44;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
+  var SILENT_MS = 60000;
   var HOUR_MS = 60 * 60000;
+  var LINGER_MS = 3000;
+  var MAX_RACKS = 3;
+  var SOFA = 2;
+  var THEMES = 4;
+  var LIMITS = ["seven_day", "five_hour"];
+  var THINKING = { icon: "think", label: "đang nghĩ" };
+  function busyAct(calls, now) {
+    const last = calls.at(-1);
+    const isFresh = last !== undefined && (last.endedAt === null || now - last.endedAt <= LINGER_MS);
+    return isFresh ? { icon: last.icon, label: last.label } : THINKING;
+  }
+  var WAITING = { icon: "wait", label: "chờ bạn!" };
+  var needsPerson = (r) => r.isBlocked || r.turn === "ended" && r.isStuck === true;
+  function leadAct(r, isHelped, isLit, now) {
+    if (needsPerson(r))
+      return WAITING;
+    if (r.turn === "working")
+      return busyAct(r.calls, now);
+    if (r.turn === "failed")
+      return { icon: "error", label: "bị lỗi" };
+    if (isHelped)
+      return { icon: "hold", label: "đợi agent" };
+    if (r.turn === "fresh")
+      return { icon: "ready", label: "sẵn sàng" };
+    return isLit && r.steps.some((step) => step.status !== "completed") ? WAITING : { icon: "done", label: "đã xong" };
+  }
+  var spokenAct = (act) => ({ ...act, label: trIfOurs(act.label) });
+  function figureOf(one, now) {
+    const act = one.phase === "ended" ? { icon: "done", label: "xong" } : one.phase === "waiting" ? { icon: "hold", label: "đang đợi" } : busyAct(one.calls, now);
+    return { id: one.id, name: clean(one.type.split(":").pop(), 15), seat: one.seat, look: one.look, tint: one.tint, act: spokenAct(act), left: one.left };
+  }
+  var isAdvisor = (one) => /\badvis[oe]r\b/i.test(one.type);
+  function advisorOf(r, now) {
+    const agent = r.agents.findLast((one) => isAdvisor(one) && one.phase !== "ended");
+    const model = /fable|opus|sonnet|haiku/i.exec(r.advisor?.model ?? "")?.[0].toLowerCase() ?? "";
+    const own = r.advisor?.callId ? { icon: "think", label: "đang góp ý" } : { icon: "sleep", label: "đang ngủ gật" };
+    return {
+      id: "advisor",
+      name: tr("Cố vấn {model}", { model: `${model.charAt(0).toUpperCase()}${model.slice(1)}` }).trim(),
+      seat: -1,
+      look: ADVISOR_LOOK,
+      tint: advisorSalt(r.id),
+      act: spokenAct(agent ? busyAct(agent.calls, now) : own),
+      left: agent?.left ?? null
+    };
+  }
+  function tripsOf(r) {
+    const advisors = r.agents.filter(isAdvisor).map((one) => one.id);
+    const nameOf = (id) => advisors.includes(id) ? "advisor" : id;
+    return r.handoffs.map(({ id, from, to, kind }) => ({ id, from: nameOf(from), to: nameOf(to), kind })).filter((one) => one.from !== one.to);
+  }
+  function boardOf(steps) {
+    if (steps.length === 0)
+      return null;
+    const marks = steps.map((step) => step.status);
+    const active = marks.indexOf("in_progress");
+    const current = active === -1 ? marks.indexOf("pending") : active;
+    if (current === -1)
+      return { text: tr("Xong cả {n} khâu", { n: steps.length }), next: null, at: steps.length, marks };
+    const next = steps.find((step, i) => step.status === "pending" && i !== current);
+    return { text: steps[current].text, next: next?.text ?? null, at: current + 1, marks };
+  }
+  var URGENCY = { fail: 0, run: 1, ok: 2 };
+  function cardOf({ path, at, isAgain }) {
+    const cut = path.lastIndexOf("/");
+    return { key: `${hash(path).toString(36)}${path.length.toString(36)}`, name: path.slice(cut + 1), folder: path.slice(0, cut), at, isAgain };
+  }
+  var isAway = (r, now) => now - r.beatAt > SILENT_MS;
+  var hasWorkLeft = (r) => needsPerson(r) || r.turn !== "ended" || r.steps.some((step) => step.status !== "completed");
+  var hasRoom = (r, now, { done, open }) => r.turn === "fresh" ? !isAway(r, now) && r.isReopened !== true : now - r.activeAt < (hasWorkLeft(r) ? open : done) * HOUR_MS;
+  var stopped = (r) => ({ ...r, calls: [], agents: [], tasks: [], turn: r.turn === "working" ? "failed" : r.turn });
+  function roomOf(known2, now, { looks }) {
+    const look = looks[known2.id];
+    const r = isAway(known2, now) ? stopped(known2) : known2;
+    const live = r.agents.filter((one) => one.phase !== "ended");
+    const isLit = needsPerson(r) || r.turn === "working" || live.length > 0 || now - r.activeAt < DARK_MS;
+    const tasks = [...r.tasks].sort((a, b) => URGENCY[a.status] - URGENCY[b.status] || a.startedAt - b.startedAt);
+    return {
+      id: r.id,
+      name: r.name,
+      theme: hash(r.id) % THEMES,
+      kit: look?.kit ?? null,
+      isLit,
+      lead: { id: "lead", name: "Claude", seat: -1, look: 0, tint: look?.tint ?? 0, act: spokenAct(leadAct(r, live.length > 0, isLit, now)), left: r.left },
+      helpers: live.filter((one) => one.seat !== -1 && !isAdvisor(one)).sort((a, b) => a.seat - b.seat).map((one) => figureOf(one, now)),
+      waitingSeats: live.filter((one) => one.seat === -1 && !isAdvisor(one)).length,
+      resting: r.agents.filter((one) => !isAdvisor(one) && one.phase === "ended" && one.endedAt !== null && now - one.endedAt < REST_MS).sort((a, b) => a.endedAt - b.endedAt).slice(-SOFA).map((one) => figureOf(one, now)),
+      racks: tasks.slice(0, MAX_RACKS).map(({ id, label, status }) => ({ id, label, status })),
+      moreRacks: Math.max(0, tasks.length - MAX_RACKS),
+      agentCount: 1 + live.length,
+      taskCount: tasks.filter((one) => one.status === "run").length,
+      board: boardOf(r.steps),
+      files: r.given.map(cardOf),
+      handoffs: tripsOf(r),
+      advisor: advisorOf(r, now),
+      isAsking: r.advisor?.callId != null,
+      isAway: r !== known2,
+      turnAt: r.turnAt ?? 0,
+      since: r.turn === "working" && !r.isBlocked ? null : r.activeAt
+    };
+  }
+  function limitsOf(records, now) {
+    const [latest] = records.flatMap((r) => r.limits ?? []).sort((a, b) => b.at - a.at);
+    const windows = [...latest?.windows ?? []].sort((a, b) => LIMITS.indexOf(b.kind) - LIMITS.indexOf(a.kind));
+    return windows.map(({ kind, used, resetsAt }) => resetsAt !== null && resetsAt <= now ? { kind, used: 0, resetsAt: null } : { kind, used: Math.min(100, Math.round(used)), resetsAt });
+  }
+  var workOf = (records, now) => records.flatMap(({ name, work = [], given }) => {
+    const turns = work.filter(([at]) => now - at < 24 * HOUR_MS);
+    return turns.length === 0 ? [] : [{ name, turns, files: given.map((file) => file.at).filter((at) => now - at < 24 * HOUR_MS) }];
+  });
+  var floorOf = (records, now, settings = DEFAULTS) => ({
+    rooms: records.filter((r) => hasRoom(r, now, settings)).sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).map((r) => roomOf(r, now, settings)),
+    moreRooms: 0,
+    limits: limitsOf(records, now),
+    work: workOf(records, now)
+  });
   function moodOf({ isLit, lead }) {
     if (lead.act.icon === "wait" || lead.act.icon === "error")
       return "needs";
@@ -868,7 +1221,7 @@
   var WOOD = tone("#c9824c");
   var DARK = tone("#9c5a36");
   var RAIL = tone("#b98a5e");
-  var SOFA = "#5f8aa6";
+  var SOFA2 = "#5f8aa6";
   var PAD = tone("#e6b95a");
   var METAL = tone("#a3abbd", 0.9);
   var LEAF = tone("#5aa85f");
@@ -1051,7 +1404,7 @@
     pix.box(1, 9, 30, 2, METAL.shade, 0).rect(1, 9, 30, 1, METAL.light);
     return edge(pix, false);
   }
-  function sofaBack(color = SOFA) {
+  function sofaBack(color = SOFA2) {
     const [pix, y, c] = [new Pix(92, 62), 16, tone(color)];
     pix.box(8, y, 76, 24, c.shade, 3);
     for (const x of [11, 47])
@@ -1059,7 +1412,7 @@
     pix.box(15, y + 7, 17, 14, PAD.base, 2).rect(17, y + 7, 12, 1, PAD.glint).rect(16, y + 9, 1, 9, PAD.light).rect(29, y + 9, 3, 11, PAD.shade).rect(20, y + 11, 7, 1, PAD.shade).rect(20, y + 14, 7, 1, PAD.shade);
     return edge(pix);
   }
-  function sofaFront(color = SOFA) {
+  function sofaFront(color = SOFA2) {
     const [pix, y, c] = [new Pix(92, 62), 16, tone(color)];
     pix.rect(10, y + 20, 72, 6, c.light).rect(10, y + 20, 72, 1, c.glint).rect(10, y + 26, 72, 7, c.base).rect(10, y + 33, 72, 3, c.shade).rect(76, y + 21, 6, 15, c.shade).rect(45, y + 20, 2, 16, c.deep).rect(10, y + 36, 72, 2, c.deep);
     for (const x of [2, 80])
@@ -1368,9 +1721,9 @@
       return { tone: "rest", mark: "", words: tr("Đang nghỉ"), more: tr("xong {ago}", { ago }) };
     return { tone: "done", mark: "✓", words: tr("Đã xong"), more: ago };
   }
-  var URGENCY = ["needs", "works", "done", "rest"];
+  var URGENCY2 = ["needs", "works", "done", "rest"];
   function inOrder(rooms, now) {
-    const urgency = (room) => URGENCY.indexOf(statusOf(room, now).tone);
+    const urgency = (room) => URGENCY2.indexOf(statusOf(room, now).tone);
     const time = (room) => room.since ?? room.turnAt;
     return [...rooms].sort((a, b) => urgency(a) - urgency(b) || time(b) - time(a));
   }
@@ -1384,7 +1737,8 @@
       return { count, tone: "needs", badge: tr("{n} cần bạn", { n: needing }) };
     return working > 0 ? { count, tone: "works", badge: tr("{n} đang làm", { n: working }) } : { count, tone: null, badge: "" };
   }
-  var howOf = () => tr("Bấm để mở trong Claude. Chuột phải để trang trí.");
+  var appOf = ({ app }) => app === "codex" ? "Codex" : "Claude";
+  var howOf = (room) => tr("Bấm để mở trong {app}. Chuột phải để trang trí.", { app: appOf(room) });
   function tipOfRoom(room, now) {
     const { tone: tone2, words, more } = statusOf(room, now);
     const { board, racks } = room;
@@ -1423,9 +1777,9 @@
       note: tr("Bấm để xem danh sách")
     };
   }
-  var LIMITS = { five_hour: "5 giờ", seven_day: "Tuần", spend_limit: "Chi phí" };
+  var LIMITS2 = { five_hour: "5 giờ", seven_day: "Tuần", spend_limit: "Chi phí" };
   var limitName = (kind) => {
-    const name = LIMITS[kind];
+    const name = LIMITS2[kind];
     return name === undefined ? kind : tr(name);
   };
   var DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -1438,8 +1792,7 @@
       return dayOf(new Date(resetsAt));
     return spanOf(minutes);
   }
-  function tipOfLimits(limits) {
-    const title = tr("Hạn mức token của tài khoản");
+  function tipOfLimits(limits, title = tr("Hạn mức token của tài khoản")) {
     if (limits.length === 0)
       return { title, note: tr("Chưa có số liệu, sẽ có sau lượt trả lời tới") };
     return {
@@ -1464,8 +1817,8 @@
     const minutes = Math.round(ms / MINUTE);
     return spanOf(minutes);
   }
-  function tipOfBoard(limits, { turns, files, ms, most }) {
-    const tip = tipOfLimits(limits);
+  function tipOfBoard(limits, { turns, files, ms, most }, title) {
+    const tip = tipOfLimits(limits, title);
     const day = [tr("Hôm nay: {turns} lượt xong, {time} làm việc, {files} file", { turns, time: lengthOf(ms), files }), ...most === null ? [] : [tr("Lâu nhất: {name}, {time}", { name: most.name, time: lengthOf(most.ms) })]].join(`
 `);
     return { ...tip, note: [tip.note, day].filter(Boolean).join(`
@@ -1589,6 +1942,7 @@
       if (root.getAttribute("aria-label") !== room.name)
         root.setAttribute("aria-label", room.name);
       neon.light(room.name, tube, wide, letter);
+      root.toggleAttribute("data-codex", room.app === "codex");
       pile2.hidden = room.files.length === 0;
       if (pile2.hidden)
         return;
@@ -4213,6 +4567,7 @@
     { id: "general", name: "Chung", options: [
       { key: "lang", name: "Ngôn ngữ", choices: [[0, "Tiếng Việt"], [1, "English"]], usual: 0, isShared: true },
       { key: "auto", name: "Tự mở cùng Claude", choices: OFF_ON, usual: 0, isShared: true },
+      { key: "codex", name: "Phòng Codex", choices: OFF_ON, usual: 1, isShared: true },
       { key: "sound", name: "Âm báo", choices: OFF_ON, usual: 1, isShared: true },
       { key: "done", name: "Phòng đã xong", choices: [[1, "Giữ 1 giờ"], [4, "Giữ 4 giờ"], [12, "Giữ 12 giờ"], [24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 24, isShared: true },
       { key: "open", name: "Phòng còn việc", choices: [[24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 72, isShared: true }
@@ -4315,7 +4670,7 @@
     gift: ({ age, role }) => age < 1 ? { load: role === 0 ? "small" : "none", emote: role === 0 ? "gift" : null } : { load: age > 1.8 && role === 1 ? "small" : "none", emote: age > 2 ? role === 1 ? "heart" : "laugh" : null },
     boo: ({ age, role }) => role === 0 ? { load: age > 0.6 && age < 1.5 ? "wide" : "none", emote: age > 1.5 ? "laugh" : null } : age > 0.7 ? { hop: age < 1.1 ? 5 : 0, aside: -2, emote: "sweat" } : {}
   };
-  function lookOf(act) {
+  function lookOf2(act) {
     if (act.what === "dizzy")
       return { ...STILL, isDizzy: true, mood: "asleep" };
     if (act.what in PAIRS)
@@ -4481,7 +4836,7 @@
     Object.assign(who, spot, { back, seat: seat2, pause: seat2 === null ? DAZE : SIT });
     send(bay, who, who.goal);
   }
-  var isAway = ({ back, x, y }) => back.length > 0 && (x < 0 || x > POD || y < BAND || y > CROSS);
+  var isAway2 = ({ back, x, y }) => back.length > 0 && (x < 0 || x > POD || y < BAND || y > CROSS);
   var everyone = (bay) => [bay.lead, ...bay.helpers.values()];
   function needOf(bay) {
     const lowest = Math.max(0, ...everyone(bay).filter((who) => !who.isAstray).map((who) => who.y));
@@ -4540,8 +4895,8 @@
       bay.lead.jobs = ["rug", "desk", "laptop"].filter((item2) => !bay.built.has(item2)).map((carry) => ({ carry, leaves: carry, to: "desk" }));
     }
     const resting = room.resting.map((figure2, i) => ({ figure: figure2, home: `sofa:${i + 1}` }));
-    const seated = room.helpers.map((figure2) => ({ figure: figure2, home: `seat:${figure2.seat}` }));
-    const people = [...seated, ...resting, { figure: room.advisor, home: "advisor" }];
+    const seated2 = room.helpers.map((figure2) => ({ figure: figure2, home: `seat:${figure2.seat}` }));
+    const people = [...seated2, ...resting, { figure: room.advisor, home: "advisor" }];
     const present2 = new Set(people.map((one) => one.figure.id));
     for (const { figure: figure2, home } of people) {
       const known2 = bay.helpers.get(figure2.id);
@@ -4559,7 +4914,7 @@
       known2.isLeaving = false;
       known2.home = home;
     }
-    for (const { figure: figure2, home } of seated) {
+    for (const { figure: figure2, home } of seated2) {
       const who = bay.helpers.get(figure2.id);
       if (who.jobs.length === 0 && !bay.built.has(`desk:${figure2.seat}`))
         who.jobs = [{ carry: "desk", leaves: `desk:${figure2.seat}`, to: home }];
@@ -5020,7 +5375,7 @@
   var EXIT = { lane: WALL, x: DOOR, dy: -5 };
   var SCREEN2 = { behind: 2, middle: 11, before: 24 };
   var STOPS = { wall: [44, 64, 100, 122, 146], lounge: [14, 40, 58, 74, 98, 116], open: [24, 72, 112, 140] };
-  var SOFA2 = [133, 150];
+  var SOFA3 = [133, 150];
   var CROWD2 = { wall: 2, row: 2.4, busy: 2, lounge: 4.4, open: 1.5, fair: 1.5, most: 56 };
   var HOMELY = 0.6;
   var CREW = { dance: 4, run: 1, stand: 1 };
@@ -5136,7 +5491,7 @@
       const fair = fairLane(floor2, lane);
       const column = Math.floor(floor2.from / POD) + Math.floor(roll2() * (columns + 1));
       const isSeat = lane === lounge(floor2) && roll2() < 0.3;
-      point = { lane, x: fair ? oneOf2(roll2, fair.stops) : column * POD + (isSeat ? oneOf2(roll2, SOFA2) : stopOf2(floor2, lane, roll2)), dy: isSeat ? SEAT : lane === WALL ? Math.round(roll2() * 3) : Math.round(roll2() * 4) - 2 };
+      point = { lane, x: fair ? oneOf2(roll2, fair.stops) : column * POD + (isSeat ? oneOf2(roll2, SOFA3) : stopOf2(floor2, lane, roll2)), dy: isSeat ? SEAT : lane === WALL ? Math.round(roll2() * 3) : Math.round(roll2() * 4) - 2 };
       if (point.x > floor2.from + 6 && point.x < floor2.to - 6 && !isTaken(guests, point) && !isInTheWay(floor2, point))
         break;
     }
@@ -7122,8 +7477,8 @@ ${words.slice(gap + 1)}`;
   var TAIL = 7;
   var within = (at, from, to) => Math.max(from, Math.min(to, at));
   function bubbleAt(head3, size, room, gap, wasLeft) {
-    const hasRoom = (isLeft2) => isLeft2 ? head3.x - gap - size.w >= EDGE3 : head3.x + gap + size.w <= room.w - EDGE3;
-    const isLeft = hasRoom(wasLeft) ? wasLeft : hasRoom(!wasLeft) ? !wasLeft : head3.x > room.w / 2;
+    const hasRoom2 = (isLeft2) => isLeft2 ? head3.x - gap - size.w >= EDGE3 : head3.x + gap + size.w <= room.w - EDGE3;
+    const isLeft = hasRoom2(wasLeft) ? wasLeft : hasRoom2(!wasLeft) ? !wasLeft : head3.x > room.w / 2;
     const x = Math.round(within(isLeft ? head3.x - gap - size.w : head3.x + gap, EDGE3, room.w - EDGE3 - size.w));
     const y = Math.round(within(head3.y - size.h / 2, room.top + EDGE3, room.bottom - EDGE3 - size.h));
     return { x, y, isLeft, tail: Math.round(within(head3.y - y, TAIL, size.h - TAIL)) };
@@ -7715,7 +8070,7 @@ ${words.slice(gap + 1)}`;
   var HELD = { cup: { make: cup2, w: 12, h: 12 }, can: { make: wateringCan, w: 26, h: 20 }, slice: { make: slice2, w: 14, h: 12 } };
   function actThings(ctx, guest, person, x, y, time) {
     const act2 = guest.act;
-    const { emote: feeling, load: load2, mood, hop, aside: aside2, isHidden: isHidden2, isDizzy } = lookOf(act2);
+    const { emote: feeling, load: load2, mood, hop, aside: aside2, isHidden: isHidden2, isDizzy } = lookOf2(act2);
     const at = x + Math.sign(act2.gap) * aside2;
     const top = y - 44 - hop;
     const things = [];
@@ -8001,12 +8356,12 @@ ${words.slice(gap + 1)}`;
     const { make: make2, w, h } = LOADS[held.who.carry];
     stamp(ctx, `load-${held.who.carry}`, make2, -w / 4, top - h / 2);
   }
-  var SOFA3 = { x: 142, y: 46, seat: 65 };
+  var SOFA4 = { x: 142, y: 46, seat: 65 };
   function paintResting(ctx, bay, who, isAsleep, time) {
     const { person, name } = dressed3(bay, who.figure);
     const mood = isAsleep ? "asleep" : "happy";
-    stamp(ctx, `${name}-bust-${mood}`, () => bust(person, mood), who.x - 18.5, SOFA3.seat - 17.5 - (bay.party > 0 && beat2(time, 0.25) ? 1.5 : 0));
-    return () => stamp(ctx, `${name}-knees`, () => knees(person), who.x - 10, SOFA3.seat - 1.5);
+    stamp(ctx, `${name}-bust-${mood}`, () => bust(person, mood), who.x - 18.5, SOFA4.seat - 17.5 - (bay.party > 0 && beat2(time, 0.25) ? 1.5 : 0));
+    return () => stamp(ctx, `${name}-knees`, () => knees(person), who.x - 10, SOFA4.seat - 1.5);
   }
   function paintPile(ctx, bay, isHot) {
     const level = levelOf(bay.room.files.length);
@@ -8054,12 +8409,19 @@ ${words.slice(gap + 1)}`;
     if (bay.built.has("rug") && bay.size > POD - 1)
       stamp(ctx, `hang-${bay.kit}`, kit.hang, RISE, -RISE);
   }
+  var isLimits = (page) => Array.isArray(page);
   var BOARD = { x: 81, y: -49, w: 50, h: 22 };
-  function paintBoard(ctx, limits, today, now2) {
+  function paintBoard(ctx, page, whose, now2) {
+    if (whose !== null) {
+      fill(ctx, "#120d22", BOARD.x + 14, BOARD.y + BOARD.h - 1, 22, 7);
+      fill(ctx, "#3a3150", BOARD.x + 14.5, BOARD.y + BOARD.h - 1, 21, 6.5);
+      type(ctx, 4.5, "#ffe9a8", "center");
+      ctx.fillText(whose, BOARD.x + 25, BOARD.y + BOARD.h + 4);
+    }
     stamp(ctx, "limit-board", limitBoard, BOARD.x, BOARD.y);
-    if (today !== null)
-      return paintToday(ctx, today);
-    const rows = limits.slice(0, 2);
+    if (!isLimits(page))
+      return paintToday(ctx, page);
+    const rows = page.slice(0, 2);
     if (rows.length === 0) {
       type(ctx, 5, "#7f8bb0", "center");
       ctx.fillText(tr("chưa có số liệu"), BOARD.x + 25, BOARD.y + 13);
@@ -8101,7 +8463,7 @@ ${words.slice(gap + 1)}`;
   function paintBayGround(ctx, bay, spare) {
     if (bay.built.has("rug")) {
       stamp(ctx, `rug-${bay.kit}`, KITS[bay.kit].rug, turned(bay, LEAD_DESK.x) - 30.5, 46);
-      shadow2(ctx, turned(bay, SOFA3.x), 77, 43);
+      shadow2(ctx, turned(bay, SOFA4.x), 77, 43);
       shadow2(ctx, turned(bay, 109), 47, 12);
       if (bay.room.racks.length === 0)
         shadow2(ctx, cornerOf(bay, 0), CORNER_BASE, 13);
@@ -8120,7 +8482,7 @@ ${words.slice(gap + 1)}`;
   function paintBay(ctx, bay, time, spare, guests, extras, isPileHot) {
     const people = [bay.lead, ...bay.helpers.values()].map((who) => asDrawn(bay, who));
     const advisorX = turned(bay, ADVISOR.x);
-    const sofaX = turned(bay, SOFA3.x);
+    const sofaX = turned(bay, SOFA4.x);
     const kit = KITS[bay.kit];
     const things = guestThings(ctx, guests, time, bay.spot.x, bay.spot.y);
     for (const one of extras)
@@ -8129,8 +8491,8 @@ ${words.slice(gap + 1)}`;
     const chips = [];
     const isAsleep = moodOf(bay.room) === "asleep";
     if (bay.built.has("rug")) {
-      add(58, () => swayed(`${bay.id}/sofa`, time, () => stamp(ctx, `sofa-back-${bay.kit}`, () => kit.seat?.back() ?? sofaBack(kit.sofa), sofaX - 23, SOFA3.y)));
-      add(76, () => swayed(`${bay.id}/sofa`, time, () => stamp(ctx, `sofa-front-${bay.kit}`, () => kit.seat?.front() ?? sofaFront(kit.sofa), sofaX - 23, SOFA3.y)));
+      add(58, () => swayed(`${bay.id}/sofa`, time, () => stamp(ctx, `sofa-back-${bay.kit}`, () => kit.seat?.back() ?? sofaBack(kit.sofa), sofaX - 23, SOFA4.y)));
+      add(76, () => swayed(`${bay.id}/sofa`, time, () => stamp(ctx, `sofa-front-${bay.kit}`, () => kit.seat?.front() ?? sofaFront(kit.sofa), sofaX - 23, SOFA4.y)));
       add(47, () => swayed(`${bay.id}/side`, time, () => stamp(ctx, `side-${bay.kit}`, kit.side, turned(bay, 109) - 8.5, 25)));
       if (bay.room.files.length > 0)
         add(71, () => paintPile(ctx, bay, isPileHot));
@@ -8143,14 +8505,14 @@ ${words.slice(gap + 1)}`;
     }
     if (bay.room.racks.length > 0)
       add(CORNER_BASE, () => paintRacks(ctx, bay, time));
-    const seated = new Set;
+    const seated2 = new Set;
     const isSeated = (who) => who.isSettled && who.jobs.length === 0;
     if (bay.built.has("chair")) {
       const who = people.find((one) => one.goal === "advisor" && isSeated(one));
       const caller = people.find((one) => one.errand?.isHanding === true && one.errand.to === "advisor");
       add(62, () => swayed(`${bay.id}/advisor`, time, () => paintAdvisor(ctx, bay, advisorX, who, caller, time)));
       if (who) {
-        seated.add(who);
+        seated2.add(who);
         const { icon } = who.figure.act;
         if (who.got)
           chips.push(() => paperChip(ctx, advisorX, 28, who.got.kind));
@@ -8167,7 +8529,7 @@ ${words.slice(gap + 1)}`;
       const who = people.find((one2) => one2.goal === goal && isSeated(one2));
       const spot = { x: x - 18.5, y: base - 35 };
       if (who)
-        seated.add(who);
+        seated2.add(who);
       if (!who)
         add(base - 20, () => swayed(`${bay.id}/${item2}`, time, () => stamp(ctx, "plain-chair", plainChair, spot.x, spot.y)));
       add(base - 10, () => swayed(`${bay.id}/${item2}`, time, () => {
@@ -8192,9 +8554,9 @@ ${words.slice(gap + 1)}`;
         chips.push(() => chip(ctx, x, top, icon, time));
     }
     for (const who of people) {
-      if (isHeld(who) || who.seat !== null || isAway(who))
+      if (isHeld(who) || who.seat !== null || isAway2(who))
         continue;
-      if (seated.has(who) || who.isLeaving && who.isSettled && who.goal === "door")
+      if (seated2.has(who) || who.isLeaving && who.isSettled && who.goal === "door")
         continue;
       const isResting = who.isSettled && who.goal.startsWith("sofa");
       if (isResting && who.goal !== "sofa:2" && bay.built.has("rug")) {
@@ -9083,12 +9445,12 @@ ${words.slice(gap + 1)}`;
   }
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/report.ts
-  var SILENT_MS = 60000;
+  var SILENT_MS2 = 60000;
   var OLDEST = 22;
   function readingOf(look, last, now2) {
     if (look > LOOK)
       return "reload";
-    if (look < last.look && now2 - last.at < SILENT_MS)
+    if (look < last.look && now2 - last.at < SILENT_MS2)
       return "skip";
     return look < OLDEST ? "old" : "draw";
   }
@@ -9258,6 +9620,60 @@ ${words.slice(gap + 1)}`;
     };
   }
 
+  // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/codex.ts
+  var SILENT_MS3 = 60000;
+  var WAITS_MS = 20000;
+  var WINDOWS = { 300: "five_hour", 10080: "seven_day" };
+  var actOf2 = (tool, file) => {
+    if (tool === "run")
+      return describeCall("Bash", {});
+    if (tool === "edit")
+      return describeCall("Edit", { file_path: file });
+    if (tool === "read")
+      return describeCall("Read", { file_path: file });
+    if (tool === "search")
+      return describeCall("WebSearch", {});
+    return describeCall(tool === "task" ? "Agent" : tool, {});
+  };
+  function after(r, event) {
+    const { at } = event;
+    switch (event.is) {
+      case "turn":
+        return turnStarted(blocked(r, false, at), at);
+      case "end":
+        return turnEnded(blocked(r, false, at), false, at);
+      case "said":
+        return blocked(r, false, at);
+      case "ask":
+        return blocked(r, true, at);
+      case "call": {
+        const act2 = actOf2(event.tool, event.file);
+        return act2 === null ? r : callStarted(r, event.agent, event.id, act2, at);
+      }
+      case "back":
+        return callEnded(event.agent === undefined ? blocked(r, false, at) : r, event.agent, event.id, at);
+      case "helper":
+        return handedOver(agentStarted(r, event.id, event.role, at), "lead", event.id, "task", at);
+      case "again":
+        return agentStarted(r, event.id, "agent", at);
+      case "gone":
+        return agentsListed(r, [{ id: event.id, status: "completed", tokenCount: 0 }], at, r.agents.filter((one) => one.id === event.id));
+      case "plan":
+        return planChanged(r, { items: event.steps.map(([content, status]) => ({ content, status })) });
+      case "count":
+        return limitsRead({ ...r, left: leftOf(event.used, event.size) }, event.limits.map(([minutes, percent, resetsAt]) => ({ kind: WINDOWS[minutes] ?? `${Math.round(minutes / 60)}h`, percentUsed: percent, resetsAt: new Date(resetsAt).toISOString() })), at);
+      case "file":
+        return filesGiven(r, [{ path: event.path, at }]);
+    }
+  }
+  var recordsOf = ({ isOpen, rooms }, at, now2) => rooms.map(({ id, name, at: startedAt, touched, events }) => {
+    const r = events.reduce(after, newRecord(id, name, startedAt));
+    const isBack = (call) => events.some((one) => one.is === "back" && one.id === call);
+    const isWaiting = events.some((one) => one.is === "call" && one.isAsking === true && now2 - one.at > WAITS_MS && !isBack(one.id));
+    return { ...pruned(isWaiting ? blocked(r, true, now2) : r, now2), beatAt: isOpen && now2 - at < SILENT_MS3 ? now2 : Math.min(touched, now2 - SILENT_MS3 - 1) };
+  });
+  var asCodex = (room) => ({ ...room, app: "codex", lead: { ...room.lead, name: "Codex" } });
+
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/sessions.ts
   function newSessions(drawer, toggle, does) {
     const [list, find] = [drawer.querySelector("ul"), drawer.querySelector("input")];
@@ -9290,21 +9706,22 @@ ${words.slice(gap + 1)}`;
       rows.set(id, row);
       return row;
     }
-    function fillRow(room, isAway2, now2) {
+    function fillRow(room, isAway3, now2) {
       const row = rows.get(room.id) ?? newRow(room.id);
       const { tone: tone2, words, more } = statusOf(room, now2);
-      const kind = `area is-${tone2}${isAway2 ? " is-hidden" : ""}`;
+      const kind = `area is-${tone2}${isAway3 ? " is-hidden" : ""}`;
       if (row.area.className !== kind)
         row.area.className = kind;
       explain(row.area, () => row.name.scrollWidth > row.name.clientWidth ? tipOfRoom(room, Date.now()) : null);
       row.area.setAttribute("aria-current", String(room.id === current));
       write(row.name, room.name);
+      row.area.toggleAttribute("data-codex", room.app === "codex");
       write(row.state, more ? `${words} · ${more}` : words);
-      row.start.setAttribute("aria-label", tr("Mở {name} trong Claude", { name: room.name }));
-      explain(row.start, () => ({ title: tr("Mở trong Claude") }));
-      write(row.side, isAway2 ? tr("Hiện") : "×");
-      row.side.setAttribute("aria-label", tr(isAway2 ? "Hiện lại phòng {name}" : "Tạm ẩn phòng {name}", { name: room.name }));
-      explain(row.side, () => isAway2 ? { title: tr("Hiện lại phòng này") } : { title: tr("Tạm ẩn phòng này"), note: tr("Session không bị ảnh hưởng. Phòng hiện lại khi bạn nhắn tiếp.") });
+      row.start.setAttribute("aria-label", tr("Mở {name} trong {app}", { name: room.name, app: appOf(room) }));
+      explain(row.start, () => ({ title: tr("Mở trong {app}", { app: appOf(room) }) }));
+      write(row.side, isAway3 ? tr("Hiện") : "×");
+      row.side.setAttribute("aria-label", tr(isAway3 ? "Hiện lại phòng {name}" : "Tạm ẩn phòng {name}", { name: room.name }));
+      explain(row.side, () => isAway3 ? { title: tr("Hiện lại phòng này") } : { title: tr("Tạm ẩn phòng này"), note: tr("Session không bị ảnh hưởng. Phòng hiện lại khi bạn nhắn tiếp.") });
       row.root.hidden = !matches(room.name, find.value);
       return row;
     }
@@ -9505,6 +9922,7 @@ ${words.slice(gap + 1)}`;
   var toggle = byId("sessions");
   var calls = { before: byId("before"), after: byId("after") };
   var file = location.hash.slice(1);
+  var besideIt = (name) => file.replace(/office\.js$/, name);
   var grip2 = byId("grip");
   var pin = byId("top");
   var sizer = byId("size");
@@ -9548,6 +9966,7 @@ ${words.slice(gap + 1)}`;
   var isLaserOn = false;
   var guests = [];
   var limits = [];
+  var codexLimits = [];
   var heard = { look: 0, at: Date.now() };
   var touchedAt = 0;
   var pointer = null;
@@ -9762,13 +10181,14 @@ ${words.slice(gap + 1)}`;
       on2.restore();
     };
     const plates = { shop: tr("{n} xu", { n: purse.coins }), library: `${metNow()}/${BOOK.length}` };
-    const counted = isTodayShown() ? todayOf(work, Date.now()) : null;
+    const page = pageNow();
+    const counted = page === "today" ? todayOf(work, Date.now()) : page === "codex" ? codexLimits : limits;
     const standing3 = world.bays.map(({ spot, size, kit, isMirrored, built, room, row }) => [spot, size, kit, isMirrored, [...built], room.racks.length, row]);
-    const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS2) % 2, isShaking(world.time) ? world.time : 0, counted ?? limits, world.rows, standing3, purse.owned, purse.stored, rooms, plates]);
+    const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS2) % 2, isShaking(world.time) ? world.time : 0, page, codexLimits.length > 0, counted, world.rows, standing3, purse.owned, purse.stored, rooms, plates]);
     scenery(ctx, key, (on2) => {
       moveOn(on2, 0, 0);
       paintHall(on2, -left - 1, width - left + 1, -top, height - top, world.time);
-      paintBoard(on2, limits, counted, Date.now());
+      paintBoard(on2, counted, page === "today" || codexLimits.length === 0 ? null : page === "codex" ? "Codex" : "Claude", Date.now());
       paintScreens(on2, (row) => row > 0);
       moveOn(on2, 0, 0);
       if (world.rows.length > 0)
@@ -9836,7 +10256,7 @@ ${words.slice(gap + 1)}`;
     if (isCatHere && cat2.y > STRIP)
       showCat();
     for (const bay of world.bays) {
-      for (const who of everyone(bay).filter((one) => isAway(one) && one.seat === null && !isHeld(one))) {
+      for (const who of everyone(bay).filter((one) => isAway2(one) && one.seat === null && !isHeld(one))) {
         move(bay.spot.x, bay.spot.y);
         paintAway(ctx, bay, who, world.time);
       }
@@ -9872,13 +10292,17 @@ ${words.slice(gap + 1)}`;
   var TALK = { letter: 11, seconds: 4, least: 9, more: 11, gap: 9, call: 26 };
   var PAGES = { limits: 9, today: 5, held: 10 };
   var work = [];
-  var turnedPage = { isToday: false, at: -Infinity };
-  function isTodayShown() {
-    if (chosen.board !== 0)
-      return chosen.board === 2;
-    if (world.time - turnedPage.at < PAGES.held)
-      return turnedPage.isToday;
-    return world.time % (PAGES.limits + PAGES.today) >= PAGES.limits;
+  var turnedPage = { page: "claude", at: -Infinity };
+  function pagesNow() {
+    const apps = [...limits.length > 0 || codexLimits.length === 0 ? ["claude"] : [], ...codexLimits.length > 0 ? ["codex"] : []];
+    return chosen.board === 1 ? apps : chosen.board === 2 ? ["today"] : [...apps, "today"];
+  }
+  function pageNow() {
+    const pages = pagesNow();
+    if (world.time - turnedPage.at < PAGES.held && pages.includes(turnedPage.page))
+      return turnedPage.page;
+    let left = world.time % pages.reduce((sum, page) => sum + (page === "today" ? PAGES.today : PAGES.limits), 0);
+    return pages.find((page) => (left -= page === "today" ? PAGES.today : PAGES.limits) < 0) ?? pages[0];
   }
   var caught = null;
   var dust = [];
@@ -10173,7 +10597,7 @@ ${words.slice(gap + 1)}`;
       return;
     if (Date.now() - one.at > ANSWER_MS)
       return endAsk(null);
-    run(file.replace(/office\.js$/, "opened.js"));
+    run(besideIt("opened.js"));
     setTimeout(() => listenForAnswer(one), 300);
   }
   window.fileOpened = (words, how) => {
@@ -10198,18 +10622,19 @@ ${words.slice(gap + 1)}`;
       say(tr(ANSWERS[how] ?? "Không mở được {name}", { name }), 4);
     });
   }
-  function openSession({ id, name }) {
+  function openSession({ id, name, app: whose }) {
+    const app = whose === "codex" ? "Codex" : "Claude";
     const hex2 = id.replaceAll("-", "");
     if (!/^[0-9a-f]{32}$/.test(hex2))
       return;
-    say(tr("Đang mở {name} trong Claude…", { name }), ANSWER_MS / 1000);
-    ask("open", hex2, (how) => {
+    say(tr("Đang mở {name} trong {app}…", { name, app }), ANSWER_MS / 1000);
+    ask(whose === "codex" ? "codex" : "open", hex2, (how) => {
       if (how === null)
         say(`${tr("Chưa mở được {name}.", { name })} ${noHelper()}`, 10);
       else if (how === "shown")
-        say(tr("Đã mở {name} trong Claude.", { name }), 3);
+        say(tr("Đã mở {name} trong {app}.", { name, app }), 3);
       else
-        say(tr("Không thấy {name} trong app Claude.", { name }), 6);
+        say(tr("Không thấy {name} trong app {app}.", { name, app }), 6);
     });
   }
   var FRESH_MS = 5 * 60000;
@@ -10223,8 +10648,8 @@ ${words.slice(gap + 1)}`;
     const calling = world.bays.filter((bay) => (isNeeding(bay) || isDone(bay)) && !bay.isLeaving && !isInView(bay));
     const firstOf = (bays) => bays.find(isNeeding) ?? bays[0];
     const before = firstOf(calling.filter((bay) => startOf(bay) < camera.at).reverse());
-    const after = firstOf(calling.filter((bay) => startOf(bay) > camera.at));
-    for (const [side2, bay] of [["before", before], ["after", after]]) {
+    const after2 = firstOf(calling.filter((bay) => startOf(bay) > camera.at));
+    for (const [side2, bay] of [["before", before], ["after", after2]]) {
       const button = calls[side2];
       button.hidden = bay === undefined;
       if (bay === undefined)
@@ -10270,7 +10695,7 @@ ${words.slice(gap + 1)}`;
     if (boothHere())
       return under({ title: "Donate me", note: tr("Bấm để xem cách ủng hộ") });
     if (isOnBoard())
-      return under(tipOfBoard(limits, todayOf(work, Date.now())));
+      return under(pageNow() === "codex" ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr("Hạn mức token của Codex")) : tipOfBoard(limits, todayOf(work, Date.now())));
     const here = bayHere();
     if (here === undefined)
       return null;
@@ -10281,7 +10706,7 @@ ${words.slice(gap + 1)}`;
     if (!isOnSign(spot))
       return null;
     const tip = tipOfRoom(bay.room, Date.now());
-    return under({ ...tip, note: [tip.note, howOf()].filter(Boolean).join(`
+    return under({ ...tip, note: [tip.note, howOf(bay.room)].filter(Boolean).join(`
 `) });
   }
   var sessions = newSessions(drawer, toggle, {
@@ -10479,6 +10904,16 @@ ${words.slice(gap + 1)}`;
     if (newest && performance.now() - touchedAt > QUIET_MS)
       goTo(newest.id, false);
   }
+  var claude = null;
+  var codex = null;
+  function refresh() {
+    const now2 = Date.now();
+    const others = codex === null || chosen.codex === 0 ? NOBODY : floorOf(recordsOf(codex.report, codex.at, now2), now2, { ...DEFAULTS, done: chosen.done, open: chosen.open });
+    const { office, words } = claude ?? { office: NOBODY, words: noneOpen() };
+    codexLimits = others.limits;
+    show({ ...office, rooms: [...office.rooms, ...others.rooms.map(asCodex)], work: [...office.work ?? [], ...others.work] }, words);
+  }
+  window.showCodex = (at, report) => codex = { at, report };
   var pictures = null;
   function prepare() {
     pictures ??= floorNow().fair ? preparing(floorNow().fair) : null;
@@ -10494,9 +10929,12 @@ ${words.slice(gap + 1)}`;
       return;
     heard = { look, at };
     if (reading === "old")
-      show(NOBODY, tr("Các session đang mở còn chạy bản cũ. Hãy nhắn một câu ở một session để nó lên bản mới."));
-    else if (Date.now() - at < SILENT_MS)
-      show(office, noneOpen());
+      claude = { office: NOBODY, words: tr("Các session đang mở còn chạy bản cũ. Hãy nhắn một câu ở một session để nó lên bản mới.") };
+    else if (Date.now() - at < SILENT_MS2)
+      claude = { office, words: noneOpen() };
+    else
+      return;
+    refresh();
   };
   var free2 = "";
   function watchScreen() {
@@ -10518,12 +10956,16 @@ ${words.slice(gap + 1)}`;
     watchScreen();
     if (pulledAt < Infinity)
       watchPlace();
-    if (Date.now() - heard.at > SILENT_MS)
-      show(NOBODY, tr("Không có session Claude nào đang mở."));
+    if (Date.now() - heard.at > SILENT_MS2)
+      claude = null;
+    if (claude === null && performance.now() > POLL_MS)
+      refresh();
+    run(besideIt("codex.js"));
     run(file);
   }
   function run(url) {
     const script = document.createElement("script");
+    script.async = false;
     script.src = `${url}?${Date.now()}`;
     script.onload = script.onerror = () => script.remove();
     document.head.append(script);
@@ -10588,7 +11030,7 @@ ${words.slice(gap + 1)}`;
       else if (bay !== undefined)
         openSession(bay.room);
       else if (isOnBoard())
-        turnedPage = { isToday: !isTodayShown(), at: world.time };
+        turnedPage = { page: pagesNow()[(pagesNow().indexOf(pageNow()) + 1) % pagesNow().length], at: world.time };
       else if (boothHere())
         openSupport();
       else

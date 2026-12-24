@@ -1,6 +1,6 @@
 import type { Text } from '../hooks/tongue'
 
-export type Key = 'done' | 'open' | 'sound' | 'party' | 'wild' | 'events' | 'guests' | 'talk' | 'sky' | 'season' | 'board' | 'pace' | 'lang' | 'auto'
+export type Key = 'done' | 'open' | 'sound' | 'party' | 'wild' | 'events' | 'guests' | 'talk' | 'sky' | 'season' | 'board' | 'pace' | 'lang' | 'auto' | 'codex'
 // isShared: the sessions or the helper need it too, so it also goes into the settings file (hooks/settings.ts, frame.ps1).
 export type Option = { key: Key; name: Text; choices: readonly (readonly [value: number, words: Text])[]; usual: number; isShared?: boolean }
 const OFF_ON = [[0, 'Tắt'], [1, 'Bật']] as const
@@ -25,6 +25,7 @@ export const OPTIONS: readonly { id: string; name: Text; options: readonly Optio
   { id: 'general', name: 'Chung', options: [
     { key: 'lang', name: 'Ngôn ngữ', choices: [[0, 'Tiếng Việt'], [1, 'English']], usual: 0, isShared: true },
     { key: 'auto', name: 'Tự mở cùng Claude', choices: OFF_ON, usual: 0, isShared: true },
+    { key: 'codex', name: 'Phòng Codex', choices: OFF_ON, usual: 1, isShared: true },
     { key: 'sound', name: 'Âm báo', choices: OFF_ON, usual: 1, isShared: true },
     { key: 'done', name: 'Phòng đã xong', choices: [[1, 'Giữ 1 giờ'], [4, 'Giữ 4 giờ'], [12, 'Giữ 12 giờ'], [24, 'Giữ 1 ngày'], [72, 'Giữ 3 ngày'], [168, 'Giữ 7 ngày']], usual: 24, isShared: true },
     { key: 'open', name: 'Phòng còn việc', choices: [[24, 'Giữ 1 ngày'], [72, 'Giữ 3 ngày'], [168, 'Giữ 7 ngày']], usual: 72, isShared: true },

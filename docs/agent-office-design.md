@@ -382,6 +382,8 @@ Mod nằm trong `~/.claude/skills/agent-office`. Theo tài liệu, Claude Code t
 - Máy vừa thức dậy: phòng đang làm việc có thể báo "Bị lỗi" trong một, hai giây, đến khi session ghi lại bản ghi.
 - Tin nhắn giữa hai session khác nhau không có cảnh chạy. Agent của workflow không có nhân vật nên cũng không có.
 - Session không dùng `update_plan` thì pane ghi "chưa có kế hoạch".
+- Nhật ký của Codex là tệp nội bộ của Codex. Nếu định dạng đổi, dòng nào không hiểu thì bỏ qua.
+- Nhật ký Codex không ghi lúc app chờ bạn duyệt. Phòng chỉ đoán: lệnh xin thêm quyền mà 20 giây chưa có kết quả thì gọi bạn. Chưa thử với một lần chờ duyệt thật.
 
 ## 10. Ý tưởng học từ công cụ khác
 
@@ -392,3 +394,19 @@ Mod nằm trong `~/.claude/skills/agent-office`. Theo tài liệu, Claude Code t
 ## 11. Để người làm tự quyết
 
 Tên hàm, cấu trúc dữ liệu bên trong, màu từng nhân vật, đồ trang trí thêm, và cách sắp 5–6 phòng trên lưới.
+
+## 12. Phòng Codex
+
+- Phòng cho session của **app Codex** (OpenAI) trên máy. Session của bản dòng lệnh thì không có phòng.
+- `window/codexlog.cs` chạy trong chương trình trợ giúp. Mỗi giây nó đọc phần mới của `~/.codex/sessions/**/rollout-*.jsonl` và ghi `codex.js` cạnh `office.js`.
+- Chữ của câu nhắn, câu trả lời và câu lệnh không ra khỏi bộ đọc. Chỉ có loại việc, giờ, tên công cụ, tên tệp, các khâu của kế hoạch và tên session.
+- `hooks/codex.ts` đổi các sự kiện đó thành bản ghi như của Claude. Vì vậy phòng, đèn, bảng việc và thời gian giữ phòng theo cùng một luật.
+- Agent phụ của Codex ngồi trong phòng của session mẹ. Agent chỉ để duyệt lệnh cho Codex thì bỏ qua.
+- Kế hoạch của lượt trước không dính sang lượt sau.
+- Tệp trong chồng file: tệp mà câu trả lời cuối có liên kết tới, và đã đổi từ khi session bắt đầu.
+- Bấm mở session thì chương trình mở `codex://threads/<id>`, chỉ với id mà bộ đọc đã thấy.
+- Bảng trên tường có thêm trang hạn mức của Codex. Khi có số liệu của cả hai, mỗi trang có biển nhỏ ghi tên app.
+- Âm báo và dấu trên biểu tượng tính cả phòng Codex.
+- Tùy chọn "Phòng Codex" ở tab Chung tắt hết phần này.
+- Không có Claude: chạy `open-office.cmd`. Khi đó dữ liệu cũng nằm ở `~/.claude/agent-office`.
+- Pane cạnh chat chỉ có phòng của Claude.

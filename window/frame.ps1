@@ -2,8 +2,15 @@
 # The window has no button on the task bar. An icon in the notification area shows and hides it.
 # The page writes what the person chose, and the file they pressed, as unseen letters at the end of its title.
 # Keep this file ASCII.
-param([string]$Url = '', [string]$Data = '', [switch]$New, [switch]$Auto)
+param([string]$Url = '', [string]$Data = '', [switch]$New, [switch]$Auto, [switch]$Open)
 $ErrorActionPreference = 'Stop'
+
+# Without a session of Claude, for who has only Codex: open-office.cmd starts it this way.
+if ($Open) {
+  $Data = Join-Path $env:USERPROFILE '.claude\agent-office\office.js'
+  [void](New-Item -ItemType Directory -Force (Split-Path -LiteralPath $Data))
+  $Url = ([Uri](Join-Path $PSScriptRoot 'index.html')).AbsoluteUri + '#' + ([Uri]$Data).AbsoluteUri
+}
 
 # The office opens by itself once for each run of the app. Whoever closes it then has it closed until the app starts again.
 # The app is the first of the programs that led to this one. A parent that is younger than its child is another program with the same number.
@@ -533,6 +540,15 @@ function Show-File([string]$path) {
   return 'shown'
 }
 
+# The sessions of the Codex app, from its own logs: see codexlog.cs. The first look at them is not for this program to wait for.
+Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'codexlog.cs'))) -ReferencedAssemblies System.Web.Extensions
+function Open-Codex([string]$hex) {
+  $id = Get-Whole $hex
+  if (-not [CodexLog]::Has($id)) { return 'gone' }
+  Start-Process explorer.exe -ArgumentList "`"codex://threads/$id`""
+  return 'shown'
+}
+
 function Get-Rooms {
   $report = [IO.File]::ReadAllText($Data) -replace '^showOffice\(', '' -replace '\)\s*$', ''
   return (ConvertFrom-Json $report).office.rooms
@@ -540,6 +556,9 @@ function Get-Rooms {
 
 # Only a file that the office itself lists is opened; a title can name one by its key, never by a path.
 function Open-File([string]$key) {
+  $path = [CodexLog]::PathOf($key)
+  if ($path -ne '') { return Show-File $path }
+  if (-not (Test-Path -LiteralPath $Data)) { return 'gone' }
   foreach ($room in Get-Rooms) {
     foreach ($file in $room.files) { if ($file.key -ceq $key) { return Show-File "$($file.folder)/$($file.name)" } }
   }
@@ -567,9 +586,9 @@ function Open-Session([string]$hex) {
 # ---- what the person chose for all sessions. The sessions read this file too: see hooks/settings.ts.
 $chosen = Join-Path (Split-Path -LiteralPath $Data) 'settings.json'
 function Read-Chosen {
-  $all = @{ done = 24; open = 72; sound = 1; lang = 0; auto = 0; looks = @{} }
+  $all = @{ done = 24; open = 72; sound = 1; lang = 0; auto = 0; codex = 1; looks = @{} }
   try { $old = ConvertFrom-Json ([IO.File]::ReadAllText($chosen)) } catch { return $all }
-  foreach ($name in 'done', 'open', 'sound', 'lang', 'auto') { if ($old.$name -is [int]) { $all[$name] = $old.$name } }
+  foreach ($name in 'done', 'open', 'sound', 'lang', 'auto', 'codex') { if ($old.$name -is [int]) { $all[$name] = $old.$name } }
   if ($old.looks) { foreach ($one in $old.looks.PSObject.Properties) { $all.looks[$one.Name] = @{ tint = $one.Value.tint; kit = $one.Value.kit } } }
   return $all
 }
@@ -577,10 +596,11 @@ function Write-Chosen($all) {
   [IO.File]::WriteAllText($chosen, (ConvertTo-Json $all -Depth 4 -Compress))
   $script:isLoud = $all.sound -ne 0
   $script:lang = [Math]::Min(1, [Math]::Max(0, $all.lang))
+  [CodexLog]::IsOn = $all.codex -ne 0
   return 'shown'
 }
 function Set-Choice([string]$what) {
-  if ($what -cnotmatch '^(done|open|sound|lang|auto)([0-9]{1,3})$') { return 'failed' }
+  if ($what -cnotmatch '^(done|open|sound|lang|auto|codex)([0-9]{1,3})$') { return 'failed' }
   $all = Read-Chosen
   $all[$Matches[1]] = [int]$Matches[2]
   return Write-Chosen $all
@@ -600,6 +620,7 @@ function Invoke-Asked([string]$verb, [string]$about) {
   switch -CaseSensitive ($verb) {
     'file' { return Open-File $about }
     'open' { if ($about -cmatch '^[0-9a-f]{32}$') { return Open-Session $about } }
+    'codex' { if ($about -cmatch '^[0-9a-f]{32}$') { return Open-Codex $about } }
     'set' { return Set-Choice $about }
     'look' { return Set-Look $about }
   }
@@ -609,11 +630,11 @@ function Invoke-Asked([string]$verb, [string]$about) {
 # Only one helper works. A newer one asks an older one to go, so that it gives back its strip of the screen first.
 # The number in the name of the mutex goes up with every change of this file: that is how a newer one is told from a second one.
 $leave = New-Object System.Threading.EventWaitHandle($false, 'ManualReset', 'Local\agent-office-frame-leave')
-$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-11')
+$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-12')
 if (-not $alone.WaitOne(0)) { exit 0 }
 function Get-Older {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
-    Where-Object { $_.ProcessId -ne $PID -and "$($_.CommandLine)".Contains($PSCommandPath) -and "$($_.CommandLine)" -notmatch '-Url' }
+    Where-Object { $_.ProcessId -ne $PID -and "$($_.CommandLine)".Replace('/', '\').Contains("-File `"$PSCommandPath`"") -and "$($_.CommandLine)" -notmatch '-Url|-Open' }
 }
 if (Get-Older) {
   [void]$leave.Set()
@@ -651,6 +672,8 @@ $sounds = @{}
 foreach ($pair in @(@('needs', 'call.wav'), @('done', 'done.wav'))) { $sounds[$pair[0]] = New-Object System.Media.SoundPlayer (Join-Path $PSScriptRoot $pair[1]) }
 $isLoud = (Read-Chosen).sound -ne 0
 $moods = @{}
+# Of the sessions of Claude, as the file told them last.
+$told = @{}
 $readAt = 0
 $doneAt = [DateTime]::MinValue
 function Get-Mood($room) {
@@ -662,17 +685,20 @@ function Get-Mood($room) {
 }
 function Read-News {
   $at = [IO.File]::GetLastWriteTimeUtc($Data).Ticks
-  if ($at -eq $script:readAt) { return }
-  # The file can be half written: then the next beat reads it.
-  try { $rooms = @(Get-Rooms) } catch { return }
-  $script:readAt = $at
-  $now = @{}
+  if ($at -ne $script:readAt -and (Test-Path -LiteralPath $Data)) {
+    # The file can be half written: then the next beat reads it.
+    try { $rooms = @(Get-Rooms) } catch { return }
+    $script:readAt = $at
+    $script:told = @{}
+    # A session that the app stopped has no news.
+    foreach ($room in $rooms | Where-Object { -not $_.isAway }) { $script:told[$room.id] = Get-Mood $room }
+  }
+  $now = $script:told.Clone()
+  foreach ($one in [CodexLog]::Moods().GetEnumerator()) { $now[$one.Key] = $one.Value }
   $news = ''
-  # A session that the app stopped has no news.
-  foreach ($room in $rooms | Where-Object { -not $_.isAway }) {
-    $mood = Get-Mood $room
-    $now[$room.id] = $mood
-    $old = $script:moods[$room.id]
+  foreach ($one in $now.GetEnumerator()) {
+    $mood = $one.Value
+    $old = $script:moods[$one.Key]
     if ($null -eq $old -or $old -eq $mood) { continue }
     if ($mood -eq 'needs') { $news = 'needs' } elseif ($mood -eq 'done' -and $news -eq '') { $news = 'done' }
   }
@@ -685,6 +711,9 @@ function Show-News {
   if ($moods.Values -contains 'needs') { $which = 'needs' } elseif (([DateTime]::UtcNow - $doneAt).TotalMinutes -lt 5) { $which = 'done' }
   if ($tray.Icon -ne $icons[$which]) { $tray.Icon = $icons[$which] }
 }
+
+[CodexLog]::IsOn = (Read-Chosen).codex -ne 0
+[CodexLog]::Start((Join-Path $env:USERPROFILE '.codex'), (Join-Path (Split-Path -LiteralPath $Data) 'codex.js'))
 
 $missing = 0
 $broken = 0

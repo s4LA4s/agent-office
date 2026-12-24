@@ -65,7 +65,8 @@ export function summaryOf(rooms: readonly Room[], now: number): { count: string;
   return working > 0 ? { count, tone: 'works', badge: tr('{n} đang làm', { n: working }) } : { count, tone: null, badge: '' }
 }
 
-export const howOf = () => tr('Bấm để mở trong Claude. Chuột phải để trang trí.')
+export const appOf = ({ app }: Room) => (app === 'codex' ? 'Codex' : 'Claude')
+export const howOf = (room: Room) => tr('Bấm để mở trong {app}. Chuột phải để trang trí.', { app: appOf(room) })
 
 // What a tooltip shows: see tips.ts. marks: the steps of a plan, one block each.
 export type Tip = {
@@ -139,8 +140,7 @@ export function shortReset(resetsAt: number, now: number): string {
   return spanOf(minutes)
 }
 
-export function tipOfLimits(limits: readonly Limit[]): Tip {
-  const title = tr('Hạn mức token của tài khoản')
+export function tipOfLimits(limits: readonly Limit[], title = tr('Hạn mức token của tài khoản')): Tip {
   if (limits.length === 0) return { title, note: tr('Chưa có số liệu, sẽ có sau lượt trả lời tới') }
 
   return {
@@ -174,8 +174,8 @@ export function lengthOf(ms: number): string {
   return spanOf(minutes)
 }
 
-export function tipOfBoard(limits: readonly Limit[], { turns, files, ms, most }: Today): Tip {
-  const tip = tipOfLimits(limits)
+export function tipOfBoard(limits: readonly Limit[], { turns, files, ms, most }: Today, title?: string): Tip {
+  const tip = tipOfLimits(limits, title)
   const day = [tr('Hôm nay: {turns} lượt xong, {time} làm việc, {files} file', { turns, time: lengthOf(ms), files }), ...(most === null ? [] : [tr('Lâu nhất: {name}, {time}', { name: most.name, time: lengthOf(most.ms) })])].join('\n')
 
   return { ...tip, note: [tip.note, day].filter(Boolean).join('\n') }
