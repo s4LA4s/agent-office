@@ -39,14 +39,6 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 In the desktop app: press **+** beside the prompt box, then **Plugins**, then **Add marketplace**. Type `s4LA4s/agent-office`, then add the plugin.
 
-At the prompt of a terminal session:
-
-```
-/plugin install agent-office --marketplace s4LA4s/agent-office
-```
-
-Answer `y` to add the marketplace, then choose the user scope.
-
 A session that was open before gets its room when you open it again.
 
 ## Use
@@ -66,7 +58,6 @@ The office reads the logs that the Codex desktop app writes on your computer, in
 
 What to know:
 
-- Sessions of the Codex command line have no rooms.
 - The logs do not say when Codex waits for your approval. If a command asks for more rights and brings no result for 20 seconds, the room calls you. This is a guess, so it can be late or wrong.
 - The logs are internal to Codex. An update of Codex can change them, and then rooms can be incomplete.
 

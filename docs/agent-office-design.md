@@ -33,7 +33,7 @@ Phòng làm việc biến mỗi session thành một căn phòng pixel. Nhìn v�
 **Không làm**
 
 - Không điều khiển agent từ phòng: không mở, dừng hay nhắn tin.
-- Không hỗ trợ terminal, VS Code và điện thoại. Chỉ session mở trong app Claude desktop mới có pane và có phòng.
+- Chỉ session mở trong app Claude desktop mới có pane và có phòng. Không hỗ trợ VS Code và điện thoại.
 - Không gửi dữ liệu ra ngoài máy.
 
 **Coi là thất bại nếu**
@@ -397,7 +397,7 @@ Tên hàm, cấu trúc dữ liệu bên trong, màu từng nhân vật, đồ tr
 
 ## 12. Phòng Codex
 
-- Phòng cho session của **app Codex** (OpenAI) trên máy. Session của bản dòng lệnh thì không có phòng.
+- Phòng cho session của **app Codex** (OpenAI) trên máy.
 - `window/codexlog.cs` chạy trong chương trình trợ giúp. Mỗi giây nó đọc phần mới của `~/.codex/sessions/**/rollout-*.jsonl` và ghi `codex.js` cạnh `office.js`.
 - Chữ của câu nhắn, câu trả lời và câu lệnh không ra khỏi bộ đọc. Chỉ có loại việc, giờ, tên công cụ, tên tệp, các khâu của kế hoạch và tên session.
 - `hooks/codex.ts` đổi các sự kiện đó thành bản ghi như của Claude. Vì vậy phòng, đèn, bảng việc và thời gian giữ phòng theo cùng một luật.
