@@ -1,5 +1,12 @@
 # What is new
 
+## 1.5.0 – 25 December 2026
+
+- Windows notifications: when a session has waited for you for 15 minutes, the office reminds you once. A click opens that session. This works for Claude and for Codex.
+- The new option **Windows alerts** sets this: **Off**, **Remind me** (the usual level) or **At once**.
+
+![The notifications, and the option that sets them](docs/1.5/alerts.png)
+
 ## 1.4.1 – 25 December 2026
 
 - The calendar moved from the library to the wall, beside the board with the token limits. Click it to enlarge it.

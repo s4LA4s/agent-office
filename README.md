@@ -15,6 +15,7 @@ Each session is a room. Claude or Codex sits at a desk, helper agents sit beside
 - The token limits of Claude and of Codex, and what was done today.
 - A warning on the sign of a room when its session has little context left.
 - A small calendar on the wall that shows how much was done on each day. Click it to enlarge it.
+- A Windows notification when a session has waited for you for 15 minutes. Click it to open the session.
 - With Claude: a pane beside the chat, with the rooms of Claude in short.
 
 For fun:
@@ -71,6 +72,7 @@ There is nothing to set up in Codex. To update, download the ZIP file again and 
 - **Open by itself:** with Claude, the office can open when Claude starts. The option is on the last tab.
 - **Rooms of Codex:** they have a green tag. To hide them, set **Codex rooms** to **Off** on the last tab.
 - **Little context:** a room warns when 15% of the context is left. On the last tab you can choose 10% or 25%, or turn it off.
+- **Notifications:** **Windows alerts** on the last tab has three levels: **Off**, **Remind me** (after 15 minutes, the usual level) and **At once** (also when a session starts to wait). Windows shows them under the name "Windows PowerShell".
 - **Newer versions:** set **Update alert** to **On** on the last tab. The office then tells you when a newer version is out. It is off at the start.
 - **Close:** press **×** at the bottom.
 

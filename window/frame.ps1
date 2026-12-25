@@ -592,9 +592,9 @@ function Open-Session([string]$hex) {
 # ---- what the person chose for all sessions. The sessions read this file too: see hooks/settings.ts.
 $chosen = Join-Path (Split-Path -LiteralPath $Data) 'settings.json'
 function Read-Chosen {
-  $all = @{ done = 24; open = 72; sound = 1; lang = 0; auto = 0; codex = 1; looks = @{} }
+  $all = @{ done = 24; open = 72; sound = 1; lang = 0; auto = 0; codex = 1; notify = 1; looks = @{} }
   try { $old = ConvertFrom-Json ([IO.File]::ReadAllText($chosen)) } catch { return $all }
-  foreach ($name in 'done', 'open', 'sound', 'lang', 'auto', 'codex') { if ($old.$name -is [int]) { $all[$name] = $old.$name } }
+  foreach ($name in 'done', 'open', 'sound', 'lang', 'auto', 'codex', 'notify') { if ($old.$name -is [int]) { $all[$name] = $old.$name } }
   if ($old.looks) { foreach ($one in $old.looks.PSObject.Properties) { $all.looks[$one.Name] = @{ tint = $one.Value.tint; kit = $one.Value.kit } } }
   return $all
 }
@@ -603,13 +603,18 @@ function Write-Chosen($all) {
   $script:isLoud = $all.sound -ne 0
   $script:lang = [Math]::Min(1, [Math]::Max(0, $all.lang))
   [CodexLog]::IsOn = $all.codex -ne 0
+  $script:notify = $all.notify
   return 'shown'
 }
 function Set-Choice([string]$what) {
-  if ($what -cnotmatch '^(done|open|sound|lang|auto|codex)([0-9]{1,3})$') { return 'failed' }
+  if ($what -cnotmatch '^(done|open|sound|lang|auto|codex|notify)([0-9]{1,3})$') { return 'failed' }
   $all = Read-Chosen
-  $all[$Matches[1]] = [int]$Matches[2]
-  return Write-Chosen $all
+  $key = $Matches[1]
+  $all[$key] = [int]$Matches[2]
+  $how = Write-Chosen $all
+  # Who turns it on sees at once what it looks like, and whether Windows lets it through.
+  if ($key -eq 'notify' -and $script:notify -gt 0) { Show-Notice $null (Get-Word 'sample') (Get-Word 'sampled') }
+  return $how
 }
 # 32 letters for the session, 4 for the character, 1 for the decoration from 0 to f; x stands for no choice.
 function Set-Look([string]$what) {
@@ -636,7 +641,7 @@ function Invoke-Asked([string]$verb, [string]$about) {
 # Only one helper works. A newer one asks an older one to go, so that it gives back its strip of the screen first.
 # The number in the name of the mutex goes up with every change of this file: that is how a newer one is told from a second one.
 $leave = New-Object System.Threading.EventWaitHandle($false, 'ManualReset', 'Local\agent-office-frame-leave')
-$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-14')
+$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-15')
 if (-not $alone.WaitOne(0)) { exit 0 }
 function Get-Older {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
@@ -655,7 +660,15 @@ function Show-Office {
   if ([OfficeWindow]::IsMinimized() -or -not [OfficeWindow]::IsOnTop()) { [void][OfficeWindow]::Raise() } else { [OfficeWindow]::Minimize() }
 }
 # In Vietnamese and in English.
-$words = @{ show = 'Hi\u1EC7n v\u0103n ph\u00F2ng', 'Show the office'; hide = '\u1EA8n v\u0103n ph\u00F2ng', 'Hide the office'; close = '\u0110\u00F3ng v\u0103n ph\u00F2ng', 'Close the office' }
+$words = @{ show = 'Hi\u1EC7n v\u0103n ph\u00F2ng', 'Show the office'; hide = '\u1EA8n v\u0103n ph\u00F2ng', 'Hide the office'; close = '\u0110\u00F3ng v\u0103n ph\u00F2ng', 'Close the office'
+  now = 'C\u1EA7n b\u1EA1n: {0}', '{0} needs you'
+  open = 'B\u1EA5m \u0111\u1EC3 m\u1EDF session.', 'Click to open the session.'
+  still = '{0} v\u1EABn \u0111ang ch\u1EDD b\u1EA1n', '{0} is still waiting for you'
+  long = '\u0110\u00E3 {1} ph\u00FAt r\u1ED3i. B\u1EA5m \u0111\u1EC3 m\u1EDF.', 'It''s been {1} min. Click to open.'
+  many = '{0} session \u0111ang ch\u1EDD b\u1EA1n', '{0} sessions are waiting for you'
+  sample = 'Th\u00F4ng b\u00E1o s\u1EBD hi\u1EC7n nh\u01B0 th\u1EBF n\u00E0y', 'This is how an alert looks'
+  sampled = 'B\u1EA5m v\u00E0o th\u00F4ng b\u00E1o \u0111\u1EC3 m\u1EDF \u0111\u00FAng session.', 'Click an alert to open the right session.'
+}
 $lang = [Math]::Min(1, [Math]::Max(0, (Read-Chosen).lang))
 function Get-Word([string]$name) { return [regex]::Unescape($words[$name][$script:lang]) }
 $tray = New-Object System.Windows.Forms.NotifyIcon
@@ -708,10 +721,63 @@ function Read-News {
     if ($null -eq $old -or $old -eq $mood) { continue }
     if ($mood -eq 'needs') { $news = 'needs' } elseif ($mood -eq 'done' -and $news -eq '') { $news = 'done' }
   }
+  $before = $script:moods
   $script:moods = $now
   if ($news -eq 'done') { $script:doneAt = [DateTime]::UtcNow }
-  if ($news -ne '' -and $script:isLoud) { $sounds[$news].Play() }
+  # A notification of Windows has a sound of its own.
+  $isShown = Show-Waiting $before $now
+  if ($news -ne '' -and $script:isLoud -and -not $isShown) { $sounds[$news].Play() }
 }
+
+# ---- notifications of Windows. The Claude app shows one by itself when a session begins to wait, and never again: so the usual choice is only to remind.
+# notify: 0 never, 1 when a session has waited for some minutes, 2 also at once.
+$notify = (Read-Chosen).notify
+$REMIND = 15
+# Since when each session waits, and which of them the person was reminded of.
+$waits = @{}
+$reminded = @{}
+# What to tell now: the sessions that began to wait, or those that have waited for long. $before: the moods of the last look.
+function Get-Notice([hashtable]$before, [hashtable]$now, [DateTime]$time) {
+  foreach ($id in @($script:waits.Keys)) { if ($now[$id] -ne 'needs') { $script:waits.Remove($id); $script:reminded.Remove($id) } }
+  $fresh = @(); $long = @()
+  foreach ($id in @($now.Keys | Where-Object { $now[$_] -eq 'needs' })) {
+    if (-not $script:waits.ContainsKey($id)) {
+      $script:waits[$id] = $time
+      # What waited already when this program began is no news.
+      if ($null -ne $before[$id]) { $fresh += $id }
+    } elseif (-not $script:reminded.ContainsKey($id) -and ($time - $script:waits[$id]).TotalMinutes -ge $script:REMIND) {
+      $script:reminded[$id] = $true
+      $long += $id
+    }
+  }
+  if ($script:notify -lt 2) { $fresh = @() }
+  if ($script:notify -lt 1 -or $fresh.Count + $long.Count -eq 0) { return $null }
+  return @{ kind = $(if ($fresh.Count -gt 0) { 'now' } else { 'still' }); ids = $fresh + $long }
+}
+# The session that a click on the notification opens.
+$noticed = $null
+function Show-Notice($id, [string]$title, [string]$text) {
+  $script:noticed = $id
+  $tray.ShowBalloonTip(10000, $title.Substring(0, [Math]::Min(63, $title.Length)), $text.Substring(0, [Math]::Min(255, $text.Length)), 'None')
+}
+function Show-Waiting($before, $now) {
+  $notice = Get-Notice $before $now ([DateTime]::UtcNow)
+  if ($null -eq $notice) { return $false }
+  $names = @($notice.ids | ForEach-Object { Get-NameOf $_ })
+  if ($names.Count -gt 1) { Show-Notice $notice.ids[0] ((Get-Word 'many') -f $names.Count) ($names -join "`n") }
+  elseif ($notice.kind -eq 'now') { Show-Notice $notice.ids[0] ((Get-Word 'now') -f $names[0]) (Get-Word 'open') }
+  else { Show-Notice $notice.ids[0] ((Get-Word 'still') -f $names[0]) ((Get-Word 'long') -f $names[0], [int][Math]::Floor(([DateTime]::UtcNow - $waits[$notice.ids[0]]).TotalMinutes)) }
+  return $true
+}
+function Get-NameOf([string]$id) {
+  if ([CodexLog]::Has($id)) { return [CodexLog]::NameOf($id) }
+  return [string](Get-Rooms | Where-Object { $_.id -ceq $id } | Select-Object -First 1).name
+}
+$tray.add_BalloonTipClicked({
+  if ($null -eq $script:noticed) { return }
+  $hex = $script:noticed -replace '-', ''
+  try { if ([CodexLog]::Has($script:noticed)) { [void](Open-Codex $hex) } else { [void](Open-Session $hex) } } catch { }
+})
 function Show-News {
   $which = 'plain'
   if ($moods.Values -contains 'needs') { $which = 'needs' } elseif (([DateTime]::UtcNow - $doneAt).TotalMinutes -lt 5) { $which = 'done' }

@@ -864,6 +864,9 @@
     "Chỉ dịp Tết": "Tet only",
     "Trên": "Top",
     "Dưới": "Bottom",
+    "Thông báo Windows": "Windows alerts",
+    "Nhắc lại": "Remind me",
+    "Báo ngay": "At once",
     "Báo hết context": "Low context alert",
     "Khi còn 10%": "At 10% left",
     "Khi còn 15%": "At 15% left",
@@ -903,7 +906,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 49;
+  var LOOK = 50;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var SILENT_MS = 60000;
@@ -5212,6 +5215,7 @@
       { key: "auto", name: "Tự mở cùng Claude", choices: OFF_ON, usual: 0, isShared: true },
       { key: "codex", name: "Phòng Codex", choices: OFF_ON, usual: 1, isShared: true },
       { key: "sound", name: "Âm báo", choices: OFF_ON, usual: 1, isShared: true },
+      { key: "notify", name: "Thông báo Windows", choices: [[0, "Tắt"], [1, "Nhắc lại"], [2, "Báo ngay"]], usual: 1, isShared: true },
       { key: "context", name: "Báo hết context", choices: [[0, "Tắt"], [10, "Khi còn 10%"], [15, "Khi còn 15%"], [25, "Khi còn 25%"]], usual: 15 },
       { key: "done", name: "Phòng đã xong", choices: [[1, "Giữ 1 giờ"], [4, "Giữ 4 giờ"], [12, "Giữ 12 giờ"], [24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 24, isShared: true },
       { key: "open", name: "Phòng còn việc", choices: [[24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 72, isShared: true },
@@ -14351,7 +14355,7 @@ ${words.slice(gap + 1)}`;
     return at >= 0 && a[at] > (b[at] ?? 0);
   }
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/.claude-plugin/plugin.json
-  var version = "1.4.1";
+  var version = "1.5.0";
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/support.ts
   var CODE2 = "support.png";

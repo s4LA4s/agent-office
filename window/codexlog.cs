@@ -286,6 +286,7 @@ public static class CodexLog {
   static string Base36(uint number) { string text = ""; do { text = "0123456789abcdefghijklmnopqrstuvwxyz"[(int)(number % 36)] + text; number /= 36; } while (number > 0); return text; }
   public static string PathOf(string key) { lock (gate) { foreach (Room room in rooms.Values) { string path; if (room.Files.TryGetValue(key, out path)) return path; } return ""; } }
   public static bool Has(string id) { lock (gate) { return rooms.ContainsKey(id); } }
+  public static string NameOf(string id) { lock (gate) { Room room; return !rooms.TryGetValue(id, out room) ? "" : room.Name == "" ? room.Folder.Split('/').Last() : room.Name; } }
   // What each session is at, for the sounds and the icon: needs, works, done or asleep. As moodOf in hooks/rooms.ts.
   public static Dictionary<string, string> Moods() {
     lock (gate) {
