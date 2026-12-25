@@ -8,7 +8,7 @@ import { tr, trIfOurs } from './tongue'
 import type { Text } from './tongue'
 
 // Raise it when Office changes shape, or when the window's page changes: panes then drop what they kept, and an open window loads its page again.
-export const LOOK = 47
+export const LOOK = 48
 const DARK_MS = 10 * 60_000
 const GONE_MS = 20 * 60_000
 const SILENT_MS = 60_000
@@ -204,12 +204,13 @@ function limitsOf(records: readonly SessionRecord[], now: number): Limit[] {
   )
 }
 
-// What the sessions did in the last day, also those without a room: the window counts what was today.
+// What the sessions did in the last week, also those without a room: the window counts what was on each day.
+const WEEK_MS = 7 * 24 * HOUR_MS
 const workOf = (records: readonly SessionRecord[], now: number): Work[] =>
   records.flatMap(({ name, work = [], given }) => {
-    const turns = work.filter(([at]) => now - at < 24 * HOUR_MS)
+    const turns = work.filter(([at]) => now - at < WEEK_MS)
 
-    return turns.length === 0 ? [] : [{ name, turns, files: given.map(file => file.at).filter(at => now - at < 24 * HOUR_MS) }]
+    return turns.length === 0 ? [] : [{ name, turns, files: given.map(file => file.at).filter(at => now - at < WEEK_MS) }]
   })
 
 export function officeOf(records: readonly SessionRecord[], selfId: string, now: number, settings = DEFAULTS): Office {

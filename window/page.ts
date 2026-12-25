@@ -47,11 +47,15 @@ import { forget, newLayer, setStage } from './stage'
 import { FRAME, ROOMS, callerAfter, roomAt, suiteBox, suiteProps } from './suite'
 import type { SuiteId } from './suite'
 import { newTabs } from './tabs'
+import { newCalendar } from './calendar'
+import { countedOn, readDays } from './days'
+import { EVERY, LATEST, isNewer, releaseOf, versionOf } from './news'
+import { version } from '../.claude-plugin/plugin.json'
 import { newSupport } from './support'
 import { explain, newTips } from './tips'
 import { usesOf } from './uses'
 import { newWardrobe } from './wardrobe'
-import { fileStateOf, howOf, isHidden, isListed, statusOf, tipOfFigure, tipOfBoard, tipOfFiles, tipOfRoom, tipOfSuite, todayOf } from './words'
+import { lowOf, fileStateOf, howOf, isHidden, isListed, statusOf, tipOfFigure, tipOfBoard, tipOfFiles, tipOfRoom, tipOfSuite, todayOf } from './words'
 import type { Tip } from './words'
 import { BAND, LEAD_DESK, POD, advance, everyone, isAway, isHeld, listen, modeOf, needOf, newWorld, step, turned, zoomFor } from './world'
 import type { Bay, Dust, Spot } from './world'
@@ -729,7 +733,7 @@ function placeCards() {
     if (style.transform !== transform) style.transform = transform
     if (style.width !== wide) style.width = wide
     if (style.opacity !== clear) style.opacity = clear
-    card.fill(bay.room, bay.kit, Math.round((POD - 2 * SIGN.edge) * unit), SIGN.letter * sign)
+    card.fill(bay.room, bay.kit, Math.round((POD - 2 * SIGN.edge) * unit), SIGN.letter * sign, lowOf(bay.room, chosen.context))
     card.run(world.isStill ? 0 : world.time)
     const { style: spot } = card.pile
     const box = pileBox(bay)
@@ -904,7 +908,11 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
   const room = roomHere()
   if (room !== undefined) return under(tipOfRoomAt(room))
   if (boothHere()) return under({ title: 'Donate me', note: tr('Bấm để xem cách ủng hộ') })
-  if (isOnBoard()) return under(pageNow() === 'codex' ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr('Hạn mức token của Codex')) : tipOfBoard(limits, todayOf(work, Date.now())))
+  if (isOnBoard()) {
+    const tip = pageNow() === 'codex' ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr('Hạn mức token của Codex')) : tipOfBoard(limits, todayOf(work, Date.now()))
+
+    return under(pageNow() === 'today' ? { ...tip, note: [tip.note, tr('Bấm để xem lịch các ngày')].filter(Boolean).join('\n') } : tip)
+  }
   const here = bayHere()
   if (here === undefined) return null
   const { bay, spot } = here
@@ -912,7 +920,7 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
   if (who) return under(tipOfFigure(who.figure))
 
   if (!isOnSign(spot)) return null
-  const tip = tipOfRoom(bay.room, Date.now())
+  const tip = tipOfRoom(bay.room, Date.now(), chosen.context)
 
   return under({ ...tip, note: [tip.note, howOf(bay.room)].filter(Boolean).join('\n') })
 }
@@ -920,6 +928,7 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
 const sessions = newSessions(drawer, toggle, {
   go: goTo,
   start: openSession,
+  low: () => chosen.context,
   hide(id) {
     hidden.note(id)
     show(shown, noneOpen())
@@ -1060,15 +1069,34 @@ const shop = newShop(byId('shop'), {
     closeMenus()
   },
 })
-const book = newBook(byId('book'))
+const shelves = newTabs(byId('shelf-tabs'), byId('shelf-pages'), [{ id: 'book', name: 'Sổ khách' }, { id: 'days', name: 'Lịch' }])
+const book = newBook(shelves.pageOf('book'))
+const calendar = newCalendar(shelves.pageOf('days'))
+function openShelf(id: 'book' | 'days') {
+  closeMenus()
+  shelves.show(id)
+  bookSheet.hidden = false
+  drawNook()
+}
 function drawNook() {
   byId('coins').textContent = tr('{n} xu', { n: purse.coins })
   if (!shopSheet.hidden) shop.draw(purse, happening === null && !world.isStill ? ableNow() : [])
-  if (!bookSheet.hidden) book.draw(purse)
+  if (bookSheet.hidden) return
+  book.draw(purse)
+  calendar.draw(days, Date.now())
 }
 function keepPurse(next: Purse) {
   purse = next
   keepIn(PURSE_KEPT, purse)
+  drawNook()
+}
+const DAYS_KEPT = 'agent-office-days'
+let days = readDays(kept(DAYS_KEPT))
+function countDays() {
+  const next = countedOn(days, work, Date.now())
+  if (next === days) return
+  days = next
+  keepIn(DAYS_KEPT, days)
   drawNook()
 }
 // Finished turns bring coins, each once. They rise from the area of their session.
@@ -1079,6 +1107,21 @@ function earn() {
   for (const { name, coins } of won) {
     const bay = world.bays.find(one => one.room.name === name)
     if (bay) gains.push({ x: bay.spot.x + turned(bay, 65), y: bay.spot.y + 40, age: 0, coins })
+  }
+}
+
+// Says once when a session has little context left, and again only after there was more of it. What was low when the window opened stands on the sign anyway.
+const EASED = 10
+const told4low = new Set<string>()
+function tellLow(rooms: readonly Room[], isFirst: boolean) {
+  for (const room of rooms) {
+    const left = lowOf(room, chosen.context)
+    if (left === null) {
+      if ((room.lead.left ?? 0) >= chosen.context + EASED) told4low.delete(room.id)
+      continue
+    }
+    if (!told4low.has(room.id) && !isFirst && !room.isAway) say(tr('{name} sắp hết context: còn {n}%', { name: room.name, n: left }), 10)
+    told4low.add(room.id)
   }
 }
 
@@ -1094,6 +1137,8 @@ function show(whole: Office, words: string) {
   limits = office.limits
   work = whole.work ?? []
   earn()
+  countDays()
+  tellLow(here, isFirst)
   listen(world, office)
   if (!callers().some(bay => bay.id === answered)) answered = null
   if (chosen.party === 0) for (const bay of world.bays) bay.party = 0
@@ -1237,6 +1282,7 @@ canvas.addEventListener('pointerdown', event => {
     const bay = signHere()
     if (room !== undefined) enter(room)
     else if (bay !== undefined) openSession(bay.room)
+    else if (isOnBoard() && pageNow() === 'today') openShelf('days')
     else if (isOnBoard()) turnedPage = { page: pagesNow()[(pagesNow().indexOf(pageNow()) + 1) % pagesNow().length]!, at: world.time }
     else if (boothHere()) openSupport()
     else knock()
@@ -1336,7 +1382,7 @@ function setPlace(place: Place) {
   keep()
   showTitle()
 }
-const pageOf = newTabs(byId('tabs'), byId('pages'), OPTIONS)
+const { pageOf } = newTabs(byId('tabs'), byId('pages'), OPTIONS)
 const placer = newPlacer(pageOf('window'), place => {
   setPlace(place)
   placer.draw(place, deskNow())
@@ -1352,6 +1398,13 @@ function changeOption(option: Option, value: number) {
   // Without motion nobody walks in or out.
   if (option.key === 'guests' && world.isStill) guests = []
   if (option.key === 'party' && value === 0) for (const bay of world.bays) bay.party = 0
+  if (option.key === 'news') {
+    // Who turns it on wants to know now.
+    askAt = 0
+    showNews()
+    void askNews()
+  }
+  if (option.key === 'context') show(shown, noneOpen())
 }
 for (const { id, options } of OPTIONS) addOptions(pageOf(id), options, chosen, changeOption)
 newSupport(byId('thanks'), () => {
@@ -1360,6 +1413,47 @@ newSupport(byId('thanks'), () => {
   const button = Object.assign(make('button', 'wide', 'Donate me'), { type: 'button', onclick: openSupport })
   pageOf('general').append(button)
 })
+
+// ---- a newer version. The window asks GitHub only when the person has turned this on, and not more often than twice a day.
+const NEWS_KEPT = 'agent-office-news'
+const newsNode = Object.assign(make('a', 'wide news'), { target: '_blank', rel: 'noreferrer', hidden: true })
+pageOf('general').prepend(newsNode)
+let news: { at: number; version: string | null } = { at: 0, version: null }
+try {
+  const { at, version: found } = JSON.parse(kept(NEWS_KEPT) ?? '{}') ?? {}
+  news = { at: typeof at === 'number' ? at : 0, version: versionOf(found) }
+} catch {
+  // Nothing that can be read was kept.
+}
+function showNews() {
+  const found = chosen.news === 1 && news.version !== null && isNewer(news.version, version) ? news.version : null
+  newsNode.hidden = found === null
+  sizer.classList.toggle('has-news', found !== null)
+  if (found === null) return
+  newsNode.href = releaseOf(found)
+  newsNode.textContent = tr('Có bản {version} · Xem có gì mới', { version: found })
+}
+let askAt = news.at + EVERY.asked
+async function askNews() {
+  if (chosen.news !== 1 || Date.now() < askAt) return
+  askAt = Date.now() + EVERY.failed
+  try {
+    const answer = await fetch(LATEST, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+    const found = versionOf((await answer.json()).tag_name)
+    if (found === null) return
+    const isFresh = found !== news.version && isNewer(found, version)
+    news = { at: Date.now(), version: found }
+    askAt = news.at + EVERY.asked
+    keepIn(NEWS_KEPT, news)
+    showNews()
+    if (isFresh) say(tr('Có bản {version}. Mở Tùy chọn để xem.', { version: found }), 10)
+  } catch {
+    // No way out to the network: it asks again later.
+  }
+}
+showNews()
+void askNews()
+setInterval(() => void askNews(), EVERY.failed)
 
 function showOptions(isOpen: boolean) {
   menu.hidden = !isOpen

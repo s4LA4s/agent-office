@@ -31,7 +31,18 @@ export type Tone = 'works' | 'needs' | 'done' | 'rest'
 export type Status = { tone: Tone; mark: string; words: string; more: string }
 
 // What a glance at an area must tell: its state in a word or two, and since when, or what it works on now.
-export function statusOf(room: Room, now: number): Status {
+// low: from how much free context on the person wants to know of it, in percent; 0 for never. What it returns is how much is left then.
+export const lowOf = ({ lead: { left } }: Room, low: number): number | null => (left !== null && left <= low && low > 0 ? left : null)
+
+// A session that runs out of context tells of that in place of when or what.
+export function statusOf(room: Room, now: number, low = 0): Status {
+  const left = lowOf(room, low)
+  const status = moodStatus(room, now)
+
+  return left === null ? status : { ...status, more: tr('còn {n}% context', { n: left }) }
+}
+
+function moodStatus(room: Room, now: number): Status {
   const { act } = room.lead
   const ago = room.since === null ? '' : agoOf(now - room.since)
   const mood = moodOf(room)
@@ -81,8 +92,10 @@ export type Tip = {
 }
 
 // What the sign leaves out.
-export function tipOfRoom(room: Room, now: number): Tip {
+export function tipOfRoom(room: Room, now: number, low = 0): Tip {
   const { tone, words, more } = statusOf(room, now)
+  const left = lowOf(room, low)
+  const notes = [...(left === null ? [] : [tr('Context còn {n}%. Khi hết, {app} tự nén hội thoại và quên bớt chi tiết. Nên chốt việc đang làm, hoặc mở session mới.', { n: left, app: appOf(room) })]), ...(room.isAway ? [tr('App đã tạm tắt session này. Nhắn tiếp là nó chạy lại.')] : [])]
   const { board, racks } = room
   const isOpen = board?.marks.some(mark => mark !== 'completed')
 
@@ -92,7 +105,7 @@ export function tipOfRoom(room: Room, now: number): Tip {
     state: more ? `${words} · ${more}` : words,
     ...(board && { marks: board.marks, step: isOpen ? tr('Khâu {at}/{all}: {text}', { at: board.at, all: board.marks.length, text: board.text }) : board.text }),
     racks,
-    ...(room.isAway && { note: tr('App đã tạm tắt session này. Nhắn tiếp là nó chạy lại.') }),
+    ...(notes.length > 0 && { note: notes.join('\n') }),
   }
 }
 
@@ -105,7 +118,7 @@ export const tipOfFigure = ({ name, act, left }: Figure): Tip => ({
 // waiting: the names of the sessions that need the person; met: how many of all characters they know.
 export function tipOfSuite(id: 'director' | 'shop' | 'library', { waiting, coins, met, all }: { waiting: readonly string[]; coins: number; met: number; all: number }): Tip {
   if (id === 'shop') return { title: tr('Shop'), state: tr('Bạn có {n} xu', { n: coins }), note: tr('Bấm để mua đồ cho hội chợ, hoặc gọi pizza') }
-  if (id === 'library') return { title: tr('Thư viện'), state: tr('Đã gặp {met}/{all} khách', { met, all }), note: tr('Bấm để mở sổ khách') }
+  if (id === 'library') return { title: tr('Thư viện'), state: tr('Đã gặp {met}/{all} khách', { met, all }), note: tr('Bấm để mở sổ khách và lịch') }
   if (waiting.length === 0) return { title: tr('Phòng giám đốc'), state: tr('Chưa có session nào cần bạn'), note: tr('Bấm để đặt tên và chọn nhân vật của bạn') }
 
   return { title: tr('Phòng giám đốc'), tone: 'needs', state: tr('{n} session cần bạn', { n: waiting.length }), step: waiting.join('\n'), note: tr('Bấm để tới, bấm nữa để sang session kế. Chuột phải để đổi tên và nhân vật.') }

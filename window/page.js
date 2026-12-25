@@ -340,13 +340,13 @@
     advisor: null
   });
   var turnStarted = (r, now) => ({ ...r, turn: "working", isStuck: false, turnAt: now, activeAt: now });
-  var DAY_MS = 24 * 60 * 60000;
+  var WEEK_MS = 7 * 24 * 60 * 60000;
   function workAfter(r, now) {
     if (r.turn !== "working" || r.turnAt === undefined)
       return {};
     const before = r.work ?? [];
     const start = Math.max(r.turnAt, before.at(-1)?.[0] ?? 0);
-    return { work: [...before.filter(([at]) => now - at < DAY_MS), [now, now - start]] };
+    return { work: [...before.filter(([at]) => now - at < WEEK_MS), [now, now - start]] };
   }
   var turnEnded = (r, isFailed, now) => ({
     ...r,
@@ -824,7 +824,6 @@
     "Bạn có {n} xu": "You have {n} {n|coin|coins}",
     "Bấm để mua đồ cho hội chợ, hoặc gọi pizza": "Click to buy fair items or order pizza",
     "Đã gặp {met}/{all} khách": "Met {met}/{all} guests",
-    "Bấm để mở sổ khách": "Click for guest book",
     "Phòng giám đốc": "Director's room",
     "Chưa có session nào cần bạn": "No session needs you yet",
     "Bấm để đặt tên và chọn nhân vật của bạn": "Click to choose your name and character",
@@ -864,7 +863,32 @@
     "Chỉ dịp Noel": "Christmas only",
     "Chỉ dịp Tết": "Tet only",
     "Trên": "Top",
-    "Dưới": "Bottom"
+    "Dưới": "Bottom",
+    "Báo hết context": "Low context alert",
+    "Khi còn 10%": "At 10% left",
+    "Khi còn 15%": "At 15% left",
+    "Khi còn 25%": "At 25% left",
+    "còn {n}% context": "{n}% context left",
+    "{name} sắp hết context: còn {n}%": "{name} is low on context: {n}% left",
+    "Context còn {n}%. Khi hết, {app} tự nén hội thoại và quên bớt chi tiết. Nên chốt việc đang làm, hoặc mở session mới.": "{n}% context left. When it runs out, {app} compacts the chat and forgets some details. Wrap up this task, or open a new session.",
+    "Sổ khách": "Guest book",
+    "Lịch": "Calendar",
+    "Bấm để mở sổ khách và lịch": "Click for guest book and calendar",
+    "Bấm để xem lịch các ngày": "Click to see the daily calendar",
+    "{n} tuần gần đây": "Last {n} {n|week|weeks}",
+    "{turns} lượt xong · {time}": "{turns} {turns|turn|turns} done · {time}",
+    "{day}: {turns} lượt xong, {time} làm việc": "{day}: {turns} {turns|turn|turns} done, {time} of work",
+    "{day}: không có việc nào": "{day}: no work",
+    "Tuần này": "This week",
+    "Ngày nhiều nhất": "Busiest day",
+    "Chuỗi ngày dài nhất": "Longest streak",
+    "{n} ngày": "{n} {n|day|days}",
+    "Ít hơn": "Less",
+    "Nhiều hơn": "More",
+    "Lịch ghi từ ngày {day}. Giờ của các session chạy cùng lúc được cộng lại.": "Recorded since {day}. Hours of sessions that run at the same time are added up.",
+    "Báo có bản mới": "Update alert",
+    "Có bản {version}. Mở Tùy chọn để xem.": "Version {version} is out. Open Options to see it.",
+    "Có bản {version} · Xem có gì mới": "Version {version} · See what's new"
   };
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/tongue.ts
@@ -878,7 +902,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 47;
+  var LOOK = 48;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var SILENT_MS = 60000;
@@ -989,9 +1013,10 @@
     const windows = [...latest?.windows ?? []].sort((a, b) => LIMITS.indexOf(b.kind) - LIMITS.indexOf(a.kind));
     return windows.map(({ kind, used, resetsAt }) => resetsAt !== null && resetsAt <= now ? { kind, used: 0, resetsAt: null } : { kind, used: Math.min(100, Math.round(used)), resetsAt });
   }
+  var WEEK_MS2 = 7 * 24 * HOUR_MS;
   var workOf = (records, now) => records.flatMap(({ name, work = [], given }) => {
-    const turns = work.filter(([at]) => now - at < 24 * HOUR_MS);
-    return turns.length === 0 ? [] : [{ name, turns, files: given.map((file) => file.at).filter((at) => now - at < 24 * HOUR_MS) }];
+    const turns = work.filter(([at]) => now - at < WEEK_MS2);
+    return turns.length === 0 ? [] : [{ name, turns, files: given.map((file) => file.at).filter((at) => now - at < WEEK_MS2) }];
   });
   var floorOf = (records, now, settings = DEFAULTS) => ({
     rooms: records.filter((r) => hasRoom(r, now, settings)).sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1)).map((r) => roomOf(r, now, settings)),
@@ -1833,7 +1858,13 @@
   }
   var isListed = ({ at }, removedAt) => removedAt === undefined || at > removedAt;
   var isHidden = ({ turnAt }, hiddenAt) => hiddenAt !== undefined && turnAt <= hiddenAt;
-  function statusOf(room, now) {
+  var lowOf = ({ lead: { left } }, low) => left !== null && left <= low && low > 0 ? left : null;
+  function statusOf(room, now, low = 0) {
+    const left = lowOf(room, low);
+    const status = moodStatus(room, now);
+    return left === null ? status : { ...status, more: tr("còn {n}% context", { n: left }) };
+  }
+  function moodStatus(room, now) {
     const { act } = room.lead;
     const ago = room.since === null ? "" : agoOf(now - room.since);
     const mood = moodOf(room);
@@ -1865,8 +1896,10 @@
   }
   var appOf = ({ app }) => app === "codex" ? "Codex" : "Claude";
   var howOf = (room) => tr("Bấm để mở trong {app}. Chuột phải để trang trí.", { app: appOf(room) });
-  function tipOfRoom(room, now) {
+  function tipOfRoom(room, now, low = 0) {
     const { tone: tone2, words, more } = statusOf(room, now);
+    const left = lowOf(room, low);
+    const notes = [...left === null ? [] : [tr("Context còn {n}%. Khi hết, {app} tự nén hội thoại và quên bớt chi tiết. Nên chốt việc đang làm, hoặc mở session mới.", { n: left, app: appOf(room) })], ...room.isAway ? [tr("App đã tạm tắt session này. Nhắn tiếp là nó chạy lại.")] : []];
     const { board, racks } = room;
     const isOpen = board?.marks.some((mark) => mark !== "completed");
     return {
@@ -1875,7 +1908,8 @@
       state: more ? `${words} · ${more}` : words,
       ...board && { marks: board.marks, step: isOpen ? tr("Khâu {at}/{all}: {text}", { at: board.at, all: board.marks.length, text: board.text }) : board.text },
       racks,
-      ...room.isAway && { note: tr("App đã tạm tắt session này. Nhắn tiếp là nó chạy lại.") }
+      ...notes.length > 0 && { note: notes.join(`
+`) }
     };
   }
   var tipOfFigure = ({ name, act, left }) => ({
@@ -1887,7 +1921,7 @@
     if (id === "shop")
       return { title: tr("Shop"), state: tr("Bạn có {n} xu", { n: coins }), note: tr("Bấm để mua đồ cho hội chợ, hoặc gọi pizza") };
     if (id === "library")
-      return { title: tr("Thư viện"), state: tr("Đã gặp {met}/{all} khách", { met, all }), note: tr("Bấm để mở sổ khách") };
+      return { title: tr("Thư viện"), state: tr("Đã gặp {met}/{all} khách", { met, all }), note: tr("Bấm để mở sổ khách và lịch") };
     if (waiting.length === 0)
       return { title: tr("Phòng giám đốc"), state: tr("Chưa có session nào cần bạn"), note: tr("Bấm để đặt tên và chọn nhân vật của bạn") };
     return { title: tr("Phòng giám đốc"), tone: "needs", state: tr("{n} session cần bạn", { n: waiting.length }), step: waiting.join(`
@@ -2058,17 +2092,20 @@
     return { root, light, run };
   }
   function newCard(showAll) {
-    const [root, neon] = [make("article", "card"), newNeon()];
+    const [root, neon, low] = [make("article", "card"), newNeon(), make("b", "low")];
+    neon.root.append(low);
     root.append(neon.root);
     const [pile2, count] = [make("button", "pile"), make("b")];
     pile2.type = "button";
     pile2.append(count);
     pile2.onclick = showAll;
-    function fill(room, tube, wide, letter) {
+    function fill(room, tube, wide, letter, left) {
       if (root.getAttribute("aria-label") !== room.name)
         root.setAttribute("aria-label", room.name);
       neon.light(room.name, tube, wide, letter);
       root.toggleAttribute("data-codex", room.app === "codex");
+      write(low, left === null ? "" : `${left}%`);
+      low.hidden = left === null;
       pile2.hidden = room.files.length === 0;
       if (pile2.hidden)
         return;
@@ -5174,8 +5211,10 @@
       { key: "auto", name: "Tự mở cùng Claude", choices: OFF_ON, usual: 0, isShared: true },
       { key: "codex", name: "Phòng Codex", choices: OFF_ON, usual: 1, isShared: true },
       { key: "sound", name: "Âm báo", choices: OFF_ON, usual: 1, isShared: true },
+      { key: "context", name: "Báo hết context", choices: [[0, "Tắt"], [10, "Khi còn 10%"], [15, "Khi còn 15%"], [25, "Khi còn 25%"]], usual: 15 },
       { key: "done", name: "Phòng đã xong", choices: [[1, "Giữ 1 giờ"], [4, "Giữ 4 giờ"], [12, "Giữ 12 giờ"], [24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 24, isShared: true },
-      { key: "open", name: "Phòng còn việc", choices: [[24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 72, isShared: true }
+      { key: "open", name: "Phòng còn việc", choices: [[24, "Giữ 1 ngày"], [72, "Giữ 3 ngày"], [168, "Giữ 7 ngày"]], usual: 72, isShared: true },
+      { key: "news", name: "Báo có bản mới", choices: OFF_ON, usual: 0 }
     ] }
   ];
   var ALL = OPTIONS.flatMap(({ options }) => options);
@@ -13832,7 +13871,7 @@ ${words.slice(gap + 1)}`;
     { id: "fireworks", name: "Bắn pháo hoa", price: 50 },
     { id: "ufo", name: "Gọi UFO", price: 60 }
   ];
-  var DAY_MS2 = 24 * 60 * 60000;
+  var DAY_MS = 24 * 60 * 60000;
   function readPurse(text) {
     let kept3 = {};
     try {
@@ -13850,7 +13889,7 @@ ${words.slice(gap + 1)}`;
   function payFor(purse, work, now2) {
     const paid = new Set(purse.paid);
     const won = work.flatMap(({ name, turns }) => {
-      const fresh = turns.filter(([at]) => !paid.has(at) && now2 - at < DAY_MS2);
+      const fresh = turns.filter(([at]) => !paid.has(at) && now2 - at < DAY_MS);
       for (const [at] of fresh)
         paid.add(at);
       const coins = fresh.reduce((sum, [, ms]) => sum + Math.min(PAY.most, PAY.turn + PAY.minute * Math.floor(ms / 60000)), 0);
@@ -13858,7 +13897,7 @@ ${words.slice(gap + 1)}`;
     });
     if (won.length === 0)
       return { purse, won };
-    return { won, purse: { ...purse, coins: purse.coins + won.reduce((sum, { coins }) => sum + coins, 0), paid: [...paid].filter((at) => now2 - at < 2 * DAY_MS2) } };
+    return { won, purse: { ...purse, coins: purse.coins + won.reduce((sum, { coins }) => sum + coins, 0), paid: [...paid].filter((at) => now2 - at < 2 * DAY_MS) } };
   }
   var priceOf = (id) => GOODS.find((one) => one.id === id).price;
   var buy = (purse, id) => purse.owned.includes(id) || purse.coins < priceOf(id) ? null : { ...purse, coins: purse.coins - priceOf(id), owned: [...purse.owned, id] };
@@ -14068,14 +14107,15 @@ ${words.slice(gap + 1)}`;
     }
     function fillRow(room, isAway3, now2) {
       const row = rows.get(room.id) ?? newRow(room.id);
-      const { tone: tone2, words, more } = statusOf(room, now2);
+      const { tone: tone2, words, more } = statusOf(room, now2, does.low());
       const kind = `area is-${tone2}${isAway3 ? " is-hidden" : ""}`;
       if (row.area.className !== kind)
         row.area.className = kind;
-      explain(row.area, () => row.name.scrollWidth > row.name.clientWidth ? tipOfRoom(room, Date.now()) : null);
+      explain(row.area, () => row.name.scrollWidth > row.name.clientWidth ? tipOfRoom(room, Date.now(), does.low()) : null);
       row.area.setAttribute("aria-current", String(room.id === current));
       write(row.name, room.name);
       row.area.toggleAttribute("data-codex", room.app === "codex");
+      row.state.classList.toggle("is-low", lowOf(room, does.low()) !== null);
       write(row.state, more ? `${words} · ${more}` : words);
       row.start.setAttribute("aria-label", tr("Mở {name} trong {app}", { name: room.name, app: appOf(room) }));
       explain(row.start, () => ({ title: tr("Mở trong {app}", { app: appOf(room) }) }));
@@ -14172,8 +14212,132 @@ ${words.slice(gap + 1)}`;
       next.tab.focus();
     };
     show2(names[0].id);
-    return (id) => all.find((one) => one.id === id).page;
+    return { show: show2, pageOf: (id) => all.find((one) => one.id === id).page };
   }
+
+  // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/days.ts
+  var DAY_MS2 = 24 * 60 * 60000;
+  var COUNTED_MS = 8 * DAY_MS2;
+  var KEPT = 400;
+  var dayOf2 = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part2) => String(part2).padStart(2, "0")).join("-");
+  var onward = (date, by) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + by);
+  var isNumber = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  function readDays(text) {
+    try {
+      const { days = {}, counted = [] } = JSON.parse(text ?? "{}") ?? {};
+      return {
+        days: Object.fromEntries(Object.entries(days).filter((one) => /^\d{4}-\d\d-\d\d$/.test(one[0]) && Array.isArray(one[1]) && one[1].length === 2 && one[1].every(isNumber))),
+        counted: Array.isArray(counted) ? counted.filter(isNumber) : []
+      };
+    } catch {
+      return { days: {}, counted: [] };
+    }
+  }
+  function countedOn(before, work, now2) {
+    const seen = new Set(before.counted);
+    const fresh = work.flatMap(({ turns }) => turns).filter(([at]) => !seen.has(at) && now2 - at < COUNTED_MS);
+    if (fresh.length === 0)
+      return before;
+    const days = { ...before.days };
+    for (const [at, ms] of fresh) {
+      if (seen.has(at))
+        continue;
+      seen.add(at);
+      const day = dayOf2(new Date(at));
+      const [turns, all] = days[day] ?? [0, 0];
+      days[day] = [turns + 1, all + ms];
+    }
+    return { days: Object.fromEntries(Object.entries(days).sort(([a], [b]) => a < b ? -1 : 1).slice(-KEPT)), counted: [...seen].filter((at) => now2 - at < COUNTED_MS) };
+  }
+  var monday = (date) => onward(date, -((date.getDay() + 6) % 7));
+  function weeksOf({ days }, now2, count3) {
+    const today = onward(new Date(now2), 0);
+    const first = onward(monday(today), -7 * (count3 - 1));
+    const all = Array.from({ length: count3 * 7 }, (_, i) => {
+      const date = onward(first, i);
+      const [turns, ms] = days[dayOf2(date)] ?? [0, 0];
+      return { day: dayOf2(date), date, turns, ms, isAhead: date > today };
+    });
+    const most = Math.max(1, ...all.map(({ ms }) => ms));
+    return Array.from({ length: count3 }, (_, i) => all.slice(i * 7, i * 7 + 7).map((one) => ({ ...one, level: one.turns === 0 ? 0 : Math.max(1, Math.ceil(one.ms / most * 4)) })));
+  }
+  function sumsOf(all, now2) {
+    const list = Object.entries(all.days).filter(([, [turns]]) => turns > 0).map(([day, [turns, ms]]) => ({ day, date: new Date(`${day}T00:00`), turns, ms }));
+    const [week = []] = weeksOf(all, now2, 1);
+    let [run, longest, before] = [0, 0, ""];
+    for (const { day, date } of list) {
+      run = dayOf2(onward(date, -1)) === before ? run + 1 : 1;
+      longest = Math.max(longest, run);
+      before = day;
+    }
+    const best = list.reduce((most, one) => most === null || one.ms > most.ms ? one : most, null);
+    return { week: { turns: week.reduce((sum, one) => sum + one.turns, 0), ms: week.reduce((sum, one) => sum + one.ms, 0) }, best: best && { date: best.date, ms: best.ms }, run: longest, since: list[0]?.date ?? null };
+  }
+
+  // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/calendar.ts
+  var WEEKS = 17;
+  var say = (date, how) => new Intl.DateTimeFormat(spoken() === "en" ? "en-GB" : "vi-VN", how).format(date);
+  var SHORT = { day: "numeric", month: "numeric" };
+  var weekdayOf = (date) => say(date, { weekday: spoken() === "en" ? "short" : "narrow" });
+  function newCalendar(root) {
+    let drawn2 = "";
+    function square({ date, turns, ms, level, isAhead }, today) {
+      const node = make("i", isAhead ? "is-ahead" : `is-${level}`);
+      if (isAhead)
+        return node;
+      if (dayOf2(date) === today)
+        node.classList.add("is-today");
+      const day = say(date, { weekday: "long", ...SHORT });
+      const words = turns === 0 ? tr("{day}: không có việc nào", { day }) : tr("{day}: {turns} lượt xong, {time} làm việc", { day, turns, time: lengthOf(ms) });
+      node.setAttribute("role", "img");
+      node.setAttribute("aria-label", words);
+      explain(node, () => ({ title: words }));
+      return node;
+    }
+    return {
+      draw(all, now2) {
+        const today = dayOf2(new Date(now2));
+        const key = JSON.stringify([all.days, today]);
+        if (key === drawn2)
+          return;
+        drawn2 = key;
+        const weeks = weeksOf(all, now2, WEEKS);
+        const { week, best, run, since } = sumsOf(all, now2);
+        const [months, days, squares, scale, sums] = [make("div", "months"), make("div", "weekdays"), make("div", "squares"), make("p", "scale"), make("dl")];
+        weeks.forEach(([first], i) => {
+          const isNew = i === 0 ? first.date.getDate() < 15 : first.date.getMonth() !== weeks[i - 1][0].date.getMonth();
+          months.append(make("span", "", isNew ? say(first.date, { month: "short" }) : ""));
+        });
+        for (const [i, { date }] of weeks[0].entries())
+          days.append(make("span", "", i % 2 === 0 ? weekdayOf(date) : ""));
+        squares.append(...weeks.flat().map((one) => square(one, today)));
+        scale.append(tr("Ít hơn"), ...[0, 1, 2, 3, 4].map((level) => make("i", `is-${level}`)), tr("Nhiều hơn"));
+        const rows = [
+          [tr("Tuần này"), tr("{turns} lượt xong · {time}", { turns: week.turns, time: lengthOf(week.ms) })],
+          [tr("Ngày nhiều nhất"), best === null ? "–" : `${say(best.date, SHORT)} · ${lengthOf(best.ms)}`],
+          [tr("Chuỗi ngày dài nhất"), tr("{n} ngày", { n: run })]
+        ];
+        for (const [name, value] of rows)
+          sums.append(make("dt", "", name), make("dd", "", value));
+        const calendar = make("div", "calendar");
+        calendar.append(months, days, squares);
+        root.replaceChildren(make("h3", "", tr("{n} tuần gần đây", { n: WEEKS })), calendar, scale, sums, ...since === null ? [] : [make("small", "", tr("Lịch ghi từ ngày {day}. Giờ của các session chạy cùng lúc được cộng lại.", { day: say(since, SHORT) }))]);
+      }
+    };
+  }
+
+  // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/news.ts
+  var LATEST = "https://api.github.com/repos/s4LA4s/agent-office/releases/latest";
+  var releaseOf = (version) => `https://github.com/s4LA4s/agent-office/releases/tag/v${version}`;
+  var EVERY = { asked: 12 * 60 * 60000, failed: 60 * 60000 };
+  var versionOf = (tag) => typeof tag === "string" ? /^v?(\d+\.\d+\.\d+)$/.exec(tag)?.[1] ?? null : null;
+  function isNewer(one, other) {
+    const [a, b] = [one, other].map((version) => version.split(".").map(Number));
+    const at = a.findIndex((part2, i) => part2 !== b[i]);
+    return at >= 0 && a[at] > (b[at] ?? 0);
+  }
+  // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/.claude-plugin/plugin.json
+  var version = "1.4.0";
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/support.ts
   var CODE2 = "support.png";
@@ -14294,17 +14458,17 @@ ${words.slice(gap + 1)}`;
   var headSheet = byId("director");
   var supportSheet = byId("support");
   var sheets = [menu, closet, shopSheet, bookSheet, headSheet, supportSheet];
-  var KEPT = "agent-office";
+  var KEPT2 = "agent-office";
   function middleNow() {
     const { availLeft = 0, availTop = 0, availWidth, availHeight } = screen;
     return { x: (screenX + outerWidth / 2 - availLeft) / availWidth, y: (screenY + outerHeight / 2 - availTop) / availHeight };
   }
   var settings = { place: readPlace({}, middleNow()), isTop: false };
   try {
-    const old = JSON.parse(kept2(KEPT) ?? "{}");
+    const old = JSON.parse(kept2(KEPT2) ?? "{}");
     Object.assign(settings, { place: readPlace(old, middleNow()), isTop: old.isTop === true });
   } catch {}
-  var keep = () => keepIn(KEPT, settings);
+  var keep = () => keepIn(KEPT2, settings);
   var OPTIONS_KEPT = "agent-office-options";
   var chosen = readChosen(kept2(OPTIONS_KEPT));
   setTongue(chosen.lang === 1 ? "en" : "vi");
@@ -14688,7 +14852,7 @@ ${words.slice(gap + 1)}`;
       return;
     keepPurse(known2.purse);
     if (known2.coins > 0)
-      say(tr(known2.entry.isRare ? "Khách hiếm! Lần đầu gặp {name}: +{n} xu" : "Lần đầu gặp {name}: +{n} xu", { name: tr(known2.entry.name), n: known2.coins }), 4);
+      say2(tr(known2.entry.isRare ? "Khách hiếm! Lần đầu gặp {name}: +{n} xu" : "Lần đầu gặp {name}: +{n} xu", { name: tr(known2.entry.name), n: known2.coins }), 4);
   }
   function pickUp2(body2) {
     if (caught !== null)
@@ -14875,7 +15039,7 @@ ${words.slice(gap + 1)}`;
         style.width = wide;
       if (style.opacity !== clear)
         style.opacity = clear;
-      card.fill(bay.room, bay.kit, Math.round((POD - 2 * SIGN2.edge) * unit), SIGN2.letter * sign2);
+      card.fill(bay.room, bay.kit, Math.round((POD - 2 * SIGN2.edge) * unit), SIGN2.letter * sign2, lowOf(bay.room, chosen.context));
       card.run(world.isStill ? 0 : world.time);
       const { style: spot2 } = card.pile;
       const box3 = pileBox(bay);
@@ -14925,10 +15089,10 @@ ${words.slice(gap + 1)}`;
     for (const { key } of files)
       removed.note(key);
     show2(shown, "");
-    say(files.length === 1 ? tr("Đã bỏ {name} khỏi danh sách. File trên máy vẫn còn.", { name: files[0].name }) : tr("Đã bỏ {n} file khỏi danh sách. File trên máy vẫn còn.", { n: files.length }), 4);
+    say2(files.length === 1 ? tr("Đã bỏ {name} khỏi danh sách. File trên máy vẫn còn.", { name: files[0].name }) : tr("Đã bỏ {n} file khỏi danh sách. File trên máy vẫn còn.", { n: files.length }), 4);
   }
   var saying = 0;
-  function say(words, seconds) {
+  function say2(words, seconds) {
     clearTimeout(saying);
     told.textContent = words;
     saying = window.setTimeout(() => told.textContent = "", seconds * 1000);
@@ -14977,13 +15141,13 @@ ${words.slice(gap + 1)}`;
   };
   function openFile({ key, name }) {
     showFiles(null);
-    say(tr("Đang mở {name}…", { name }), ANSWER_MS / 1000);
+    say2(tr("Đang mở {name}…", { name }), ANSWER_MS / 1000);
     ask("file", key, (how) => {
       if (how === null)
-        return say(`${tr("Chưa mở được {name}.", { name })} ${noHelper()}`, 10);
+        return say2(`${tr("Chưa mở được {name}.", { name })} ${noHelper()}`, 10);
       if (how === "shown" || how === "select")
         opened.note(key);
-      say(tr(ANSWERS[how] ?? "Không mở được {name}", { name }), 4);
+      say2(tr(ANSWERS[how] ?? "Không mở được {name}", { name }), 4);
     });
   }
   function openSession({ id, name, app: whose }) {
@@ -14991,14 +15155,14 @@ ${words.slice(gap + 1)}`;
     const hex2 = id.replaceAll("-", "");
     if (!/^[0-9a-f]{32}$/.test(hex2))
       return;
-    say(tr("Đang mở {name} trong {app}…", { name, app }), ANSWER_MS / 1000);
+    say2(tr("Đang mở {name} trong {app}…", { name, app }), ANSWER_MS / 1000);
     ask(whose === "codex" ? "codex" : "open", hex2, (how) => {
       if (how === null)
-        say(`${tr("Chưa mở được {name}.", { name })} ${noHelper()}`, 10);
+        say2(`${tr("Chưa mở được {name}.", { name })} ${noHelper()}`, 10);
       else if (how === "shown")
-        say(tr("Đã mở {name} trong {app}.", { name, app }), 3);
+        say2(tr("Đã mở {name} trong {app}.", { name, app }), 3);
       else
-        say(tr("Không thấy {name} trong app {app}.", { name, app }), 6);
+        say2(tr("Không thấy {name} trong app {app}.", { name, app }), 6);
     });
   }
   var FRESH_MS = 5 * 60000;
@@ -15058,8 +15222,11 @@ ${words.slice(gap + 1)}`;
       return under(tipOfRoomAt(room));
     if (boothHere())
       return under({ title: "Donate me", note: tr("Bấm để xem cách ủng hộ") });
-    if (isOnBoard())
-      return under(pageNow() === "codex" ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr("Hạn mức token của Codex")) : tipOfBoard(limits, todayOf(work, Date.now())));
+    if (isOnBoard()) {
+      const tip2 = pageNow() === "codex" ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr("Hạn mức token của Codex")) : tipOfBoard(limits, todayOf(work, Date.now()));
+      return under(pageNow() === "today" ? { ...tip2, note: [tip2.note, tr("Bấm để xem lịch các ngày")].filter(Boolean).join(`
+`) } : tip2);
+    }
     const here = bayHere();
     if (here === undefined)
       return null;
@@ -15069,13 +15236,14 @@ ${words.slice(gap + 1)}`;
       return under(tipOfFigure(who.figure));
     if (!isOnSign(spot2))
       return null;
-    const tip = tipOfRoom(bay.room, Date.now());
+    const tip = tipOfRoom(bay.room, Date.now(), chosen.context);
     return under({ ...tip, note: [tip.note, howOf(bay.room)].filter(Boolean).join(`
 `) });
   }
   var sessions = newSessions(drawer, toggle, {
     go: goTo,
     start: openSession,
+    low: () => chosen.context,
     hide(id) {
       hidden.note(id);
       show2(shown, noneOpen());
@@ -15113,7 +15281,7 @@ ${words.slice(gap + 1)}`;
     const look = looks[room.id];
     return look === undefined ? room : { ...room, kit: look.kit, lead: { ...room.lead, tint: look.tint ?? 0 } };
   }
-  var notKept = (how) => how !== "shown" && say(`${tr("Chưa lưu được cho mọi session.")} ${noHelper()}`, 8);
+  var notKept = (how) => how !== "shown" && say2(`${tr("Chưa lưu được cho mọi session.")} ${noHelper()}`, 8);
   var wardrobe = newWardrobe(closet, (id, look) => {
     looks[id] = look;
     keepIn(LOOKS_KEPT, looks);
@@ -15194,7 +15362,7 @@ ${words.slice(gap + 1)}`;
       if (view.isRows)
         return showWare(id);
       closeMenus();
-      say(tr("Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới."), 5);
+      say2(tr("Đã mua. Hội chợ không hiện khi cửa sổ là dải trên hoặc dưới."), 5);
     },
     store(id) {
       keepPurse(store(purse, id));
@@ -15211,17 +15379,37 @@ ${words.slice(gap + 1)}`;
       closeMenus();
     }
   });
-  var book2 = newBook(byId("book"));
+  var shelves = newTabs(byId("shelf-tabs"), byId("shelf-pages"), [{ id: "book", name: "Sổ khách" }, { id: "days", name: "Lịch" }]);
+  var book2 = newBook(shelves.pageOf("book"));
+  var calendar = newCalendar(shelves.pageOf("days"));
+  function openShelf(id) {
+    closeMenus();
+    shelves.show(id);
+    bookSheet.hidden = false;
+    drawNook();
+  }
   function drawNook() {
     byId("coins").textContent = tr("{n} xu", { n: purse.coins });
     if (!shopSheet.hidden)
       shop3.draw(purse, happening === null && !world.isStill ? ableNow() : []);
-    if (!bookSheet.hidden)
-      book2.draw(purse);
+    if (bookSheet.hidden)
+      return;
+    book2.draw(purse);
+    calendar.draw(days, Date.now());
   }
   function keepPurse(next2) {
     purse = next2;
     keepIn(PURSE_KEPT, purse);
+    drawNook();
+  }
+  var DAYS_KEPT = "agent-office-days";
+  var days = readDays(kept2(DAYS_KEPT));
+  function countDays() {
+    const next2 = countedOn(days, work, Date.now());
+    if (next2 === days)
+      return;
+    days = next2;
+    keepIn(DAYS_KEPT, days);
     drawNook();
   }
   function earn() {
@@ -15233,6 +15421,21 @@ ${words.slice(gap + 1)}`;
       const bay = world.bays.find((one) => one.room.name === name);
       if (bay)
         gains.push({ x: bay.spot.x + turned(bay, 65), y: bay.spot.y + 40, age: 0, coins });
+    }
+  }
+  var EASED = 10;
+  var told4low = new Set;
+  function tellLow(rooms, isFirst) {
+    for (const room of rooms) {
+      const left = lowOf(room, chosen.context);
+      if (left === null) {
+        if ((room.lead.left ?? 0) >= chosen.context + EASED)
+          told4low.delete(room.id);
+        continue;
+      }
+      if (!told4low.has(room.id) && !isFirst && !room.isAway)
+        say2(tr("{name} sắp hết context: còn {n}%", { name: room.name, n: left }), 10);
+      told4low.add(room.id);
     }
   }
   var noneOpen = () => tr("Chưa có session nào đang mở.");
@@ -15247,6 +15450,8 @@ ${words.slice(gap + 1)}`;
     limits = office.limits;
     work = whole.work ?? [];
     earn();
+    countDays();
+    tellLow(here, isFirst);
     listen(world, office);
     if (!callers().some((bay) => bay.id === answered))
       answered = null;
@@ -15393,6 +15598,8 @@ ${words.slice(gap + 1)}`;
         enter(room);
       else if (bay !== undefined)
         openSession(bay.room);
+      else if (isOnBoard() && pageNow() === "today")
+        openShelf("days");
       else if (isOnBoard())
         turnedPage = { page: pagesNow()[(pagesNow().indexOf(pageNow()) + 1) % pagesNow().length], at: world.time };
       else if (boothHere())
@@ -15497,7 +15704,7 @@ ${words.slice(gap + 1)}`;
     keep();
     showTitle();
   }
-  var pageOf = newTabs(byId("tabs"), byId("pages"), OPTIONS);
+  var { pageOf } = newTabs(byId("tabs"), byId("pages"), OPTIONS);
   var placer = newPlacer(pageOf("window"), (place5) => {
     setPlace(place5);
     placer.draw(place5, deskNow());
@@ -15515,6 +15722,13 @@ ${words.slice(gap + 1)}`;
     if (option.key === "party" && value === 0)
       for (const bay of world.bays)
         bay.party = 0;
+    if (option.key === "news") {
+      askAt = 0;
+      showNews();
+      askNews();
+    }
+    if (option.key === "context")
+      show2(shown, noneOpen());
   }
   for (const { id, options } of OPTIONS)
     addOptions(pageOf(id), options, chosen, changeOption);
@@ -15525,6 +15739,45 @@ ${words.slice(gap + 1)}`;
     const button = Object.assign(make("button", "wide", "Donate me"), { type: "button", onclick: openSupport });
     pageOf("general").append(button);
   });
+  var NEWS_KEPT = "agent-office-news";
+  var newsNode = Object.assign(make("a", "wide news"), { target: "_blank", rel: "noreferrer", hidden: true });
+  pageOf("general").prepend(newsNode);
+  var news = { at: 0, version: null };
+  try {
+    const { at, version: found } = JSON.parse(kept2(NEWS_KEPT) ?? "{}") ?? {};
+    news = { at: typeof at === "number" ? at : 0, version: versionOf(found) };
+  } catch {}
+  function showNews() {
+    const found = chosen.news === 1 && news.version !== null && isNewer(news.version, version) ? news.version : null;
+    newsNode.hidden = found === null;
+    sizer.classList.toggle("has-news", found !== null);
+    if (found === null)
+      return;
+    newsNode.href = releaseOf(found);
+    newsNode.textContent = tr("Có bản {version} · Xem có gì mới", { version: found });
+  }
+  var askAt = news.at + EVERY.asked;
+  async function askNews() {
+    if (chosen.news !== 1 || Date.now() < askAt)
+      return;
+    askAt = Date.now() + EVERY.failed;
+    try {
+      const answer2 = await fetch(LATEST, { credentials: "omit", referrerPolicy: "no-referrer" });
+      const found = versionOf((await answer2.json()).tag_name);
+      if (found === null)
+        return;
+      const isFresh = found !== news.version && isNewer(found, version);
+      news = { at: Date.now(), version: found };
+      askAt = news.at + EVERY.asked;
+      keepIn(NEWS_KEPT, news);
+      showNews();
+      if (isFresh)
+        say2(tr("Có bản {version}. Mở Tùy chọn để xem.", { version: found }), 10);
+    } catch {}
+  }
+  showNews();
+  askNews();
+  setInterval(() => void askNews(), EVERY.failed);
   function showOptions(isOpen) {
     menu.hidden = !isOpen;
     sizer.setAttribute("aria-expanded", String(isOpen));

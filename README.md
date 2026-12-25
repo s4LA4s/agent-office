@@ -13,6 +13,8 @@ Each session is a room. Claude or Codex sits at a desk, helper agents sit beside
 - One room for each session: who works, on which step, and which files are ready for you. Press the pile of files to open one.
 - A list of all sessions, with the ones that need you first. Press the arrow beside one to open it in its app.
 - The token limits of Claude and of Codex, and what was done today.
+- A warning on the sign of a room when its session has little context left.
+- A calendar in the library that shows how much was done on each day.
 - With Claude: a pane beside the chat, with the rooms of Claude in short.
 
 For fun:
@@ -68,6 +70,8 @@ There is nothing to set up in Codex. To update, download the ZIP file again and 
 - **Place:** the first tab of the options has the size and the place of the window. The pin button keeps it above other windows.
 - **Open by itself:** with Claude, the office can open when Claude starts. The option is on the last tab.
 - **Rooms of Codex:** they have a green tag. To hide them, set **Codex rooms** to **Off** on the last tab.
+- **Little context:** a room warns when 15% of the context is left. On the last tab you can choose 10% or 25%, or turn it off.
+- **Newer versions:** set **Update alert** to **On** on the last tab. The office then tells you when a newer version is out. It is off at the start.
 - **Close:** press **×** at the bottom.
 
 ## Rooms of Codex: what to know
@@ -79,11 +83,11 @@ The office reads the logs that the Codex desktop app writes on your computer, in
 
 ## Your data
 
-Everything stays on your computer. The office sends nothing over the network.
+Everything stays on your computer. The office sends nothing over the network, with one exception that is off at the start: if you turn on **Update alert**, the window asks GitHub twice a day for the number of the newest version. It sends nothing about you or your sessions.
 
 - It keeps the names of your sessions and their steps, short labels of what runs, your options, and the paths of files that Claude or Codex gave you.
 - It does not keep the text of prompts, answers, commands or files.
-- This data is in `~/.claude/agent-office` and in the store of the plugin. The window itself keeps your coins and what you bought.
+- This data is in `~/.claude/agent-office` and in the store of the plugin. The window itself keeps your coins, what you bought, and the calendar: for each day, how many tasks were done and how long they took.
 
 ## Change it
 
@@ -138,3 +142,4 @@ Các session của app Codex hiện trong cùng cửa sổ đó. Bạn không c�
 - Để ẩn các phòng của Codex, chỉnh "Phòng Codex" thành "Tắt" trong cùng tab đó.
 - Nhật ký của Codex không cho biết khi nào nó đang chờ bạn duyệt, nên văn phòng chỉ đoán. Lời gọi có thể đến muộn hoặc sai.
 - Mọi thứ đều nằm trên máy của bạn. Văn phòng không lưu nội dung câu nhắn, câu trả lời hay câu lệnh.
+- Khi bạn bật "Báo có bản mới", cửa sổ hỏi GitHub số phiên bản mới nhất, ngày hai lần. Mục này tắt sẵn, và không gửi gì về bạn hay session của bạn.

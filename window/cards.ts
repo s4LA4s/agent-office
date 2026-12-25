@@ -8,7 +8,7 @@ import { tr } from '../hooks/tongue'
 
 export type Open = (file: FileCard) => void
 export type Remove = (files: readonly FileCard[]) => void
-export type Card = { root: HTMLElement; pile: HTMLButtonElement; fill: (room: Room, tube: number, wide: number, letter: number) => void; run: (time: number) => void }
+export type Card = { root: HTMLElement; pile: HTMLButtonElement; fill: (room: Room, tube: number, wide: number, letter: number, left: number | null) => void; run: (time: number) => void }
 
 // A neon sign. The name runs through it, as often as it takes to fill it,
 // and rests at the start of each round, so that a glance can read it.
@@ -48,7 +48,8 @@ export function newNeon() {
 
 // The sign on the partition of an area, and the pile of its files.
 export function newCard(showAll: () => void): Card {
-  const [root, neon] = [make('article', 'card'), newNeon()]
+  const [root, neon, low] = [make('article', 'card'), newNeon(), make('b', 'low')]
+  neon.root.append(low)
   root.append(neon.root)
   // The pile is drawn in the picture; this button lies over it, with the number of files.
   const [pile, count] = [make('button', 'pile'), make('b')]
@@ -56,10 +57,13 @@ export function newCard(showAll: () => void): Card {
   pile.append(count)
   pile.onclick = showAll
 
-  function fill(room: Room, tube: number, wide: number, letter: number) {
+  // left: how much context is free, when that is little.
+  function fill(room: Room, tube: number, wide: number, letter: number, left: number | null) {
     if (root.getAttribute('aria-label') !== room.name) root.setAttribute('aria-label', room.name)
     neon.light(room.name, tube, wide, letter)
     root.toggleAttribute('data-codex', room.app === 'codex')
+    write(low, left === null ? '' : `${left}%`)
+    low.hidden = left === null
     pile.hidden = room.files.length === 0
     if (pile.hidden) return
     const words = tr('{n} file', { n: room.files.length })

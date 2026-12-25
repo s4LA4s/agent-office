@@ -49,6 +49,8 @@
   .neon { position: relative; width: 69%; height: 100%; overflow: hidden; border: 2px solid #120d22; background: #1d1733; box-shadow: inset 0 0 0 1px var(--tube), inset 0 0 7px var(--tube), 0 0 9px var(--glow); }
   .card[data-codex] .neon::after { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; display: grid; place-items: center; padding: 0 .4em; background: #3f7d6e; color: #fff; font-size: .8em; content: 'Codex'; }
   .neon::before { position: absolute; inset: 1px; z-index: 1; background: linear-gradient(90deg, #1d1733, transparent 16px calc(100% - 16px), #1d1733); content: ''; }
+  .low { position: absolute; top: 0; right: 0; bottom: 0; z-index: 2; display: grid; place-items: center; padding: 0 .4em; background: #d9812e; color: #fff; font-size: .8em; }
+  .low[hidden] { display: none; }
   .band { display: flex; width: max-content; will-change: transform; color: var(--lit); line-height: calc(var(--sign) - 5px); text-shadow: 0 0 6px var(--glow); white-space: pre; }
   .band span::after { color: var(--tube); content: '  •  '; }
   .neon-0 { --tube: #35cfe8; --glow: rgba(53, 207, 232, .45); --lit: #d8fbff; }
@@ -104,6 +106,8 @@
   #coins { margin-left: auto; color: #ffd15c; font-size: 14px; white-space: nowrap; }
   #coins + button { margin-left: 4px; }
   .treats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #size.has-news { position: relative; }
+  #size.has-news::after { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; background: #ffd15c; content: ''; }
   .treats .wide { padding: 0 2px; white-space: nowrap; }
   .goods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   .ware { display: grid; grid-template-rows: 100px auto 1fr auto; gap: 3px; min-width: 0; padding: 6px 4px 4px; background: var(--ink); font-size: 12px; text-align: center; }
@@ -115,6 +119,22 @@
   .wide:disabled { opacity: .45; cursor: default; }
   .face { display: grid; justify-items: center; min-width: 0; padding: 4px 0; overflow: hidden; background: var(--ink); font-size: 11px; line-height: 1.2; text-align: center; }
   .face canvas { height: 52px; object-fit: none; object-position: top; }
+  .calendar { --day: calc((100% - 28px - 16 * 3px) / 17); display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 3px; font-size: 10px; line-height: 1; color: var(--soft); }
+  .months { display: grid; grid-column: 2; grid-template-columns: repeat(17, minmax(0, 1fr)); gap: 3px; height: 12px; white-space: nowrap; }
+  .weekdays { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; align-items: center; }
+  .squares { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+  .squares i, .scale i { aspect-ratio: 1; background: var(--ink); }
+  .scale { display: flex; gap: 3px; align-items: center; justify-content: flex-end; margin: 4px 0 8px; color: var(--soft); font-size: 11px; }
+  .scale i { width: 12px; }
+  .squares .is-1, .scale .is-1 { background: #35594f; }
+  .squares .is-2, .scale .is-2 { background: #3f8465; }
+  .squares .is-3, .scale .is-3 { background: #58b884; }
+  .squares .is-4, .scale .is-4 { background: #a5ecb9; }
+  .squares .is-ahead { background: none; box-shadow: inset 0 0 0 1px #2f2843; }
+  .squares .is-today { box-shadow: 0 0 0 2px #ffd15c; }
+  .sheet dl { display: grid; grid-template-columns: auto auto; gap: 6px 12px; margin: 0 0 10px; padding: 10px; background: var(--ink); font-size: 12px; white-space: nowrap; }
+  .sheet dt { color: var(--soft); }
+  .sheet dd { margin: 0; text-align: right; }
   .face.is-rare { box-shadow: inset 0 0 0 2px #8a6cc4; }
   .sheet .neon { flex: 1; width: auto; height: var(--sign); font-size: 16px; }
   #support { inset: 12px; max-width: 460px; width: auto; height: fit-content; max-height: calc(100% - 24px); margin: auto; border-width: 3px; }
@@ -142,13 +162,13 @@
   .faces button[aria-pressed='true'], .kits button[aria-pressed='true'] { border-color: #ffd15c; background: #51466a; }
   .wide { height: 34px; border: 2px solid var(--line); background: var(--ink); color: var(--cream); font: inherit; font-size: 13px; cursor: pointer; }
   .wide:hover { border-color: var(--soft); }
-  #tabs { display: grid; flex: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 2px solid #1f1930; }
-  #tabs button { height: 40px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font: inherit; font-size: 13px; cursor: pointer; }
-  #tabs button:hover { color: var(--cream); }
-  #tabs button[aria-selected='true'] { border-bottom-color: #ffd15c; background: #3a3150; color: var(--cream); }
-  #pages { display: grid; min-height: 0; }
-  #pages .choices { grid-area: 1 / 1; align-content: start; min-height: 0; padding-top: 10px; }
-  #pages .is-away { visibility: hidden; }
+  .tabs { display: grid; flex: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-bottom: 2px solid #1f1930; }
+  .tabs button { height: 40px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font: inherit; font-size: 13px; cursor: pointer; }
+  .tabs button:hover { color: var(--cream); }
+  .tabs button[aria-selected='true'] { border-bottom-color: #ffd15c; background: #3a3150; color: var(--cream); }
+  .pages { display: grid; min-height: 0; }
+  .pages .choices { grid-area: 1 / 1; align-content: start; min-height: 0; padding-top: 10px; }
+  .pages .is-away { visibility: hidden; }
   .spots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .spot { display: grid; grid-template-rows: 1fr auto; gap: 5px; justify-items: center; align-items: center; min-width: 0; padding: 8px 2px 6px; border: 2px solid transparent; background: var(--ink); color: var(--cream); font: inherit; font-size: 11px; line-height: 1.25; cursor: pointer; }
   .spot:hover { background: #3a3150; }
@@ -183,6 +203,7 @@
   .area::before { width: 10px; height: 10px; background: var(--mood); content: ''; }
   .area :is(span, small) { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .area small { color: var(--soft); font-size: 12px; }
+  .area small.is-low { color: #ffb36b; }
   .area:hover { background: #3a3150; }
   .area[aria-current='true'] { background: #51466a; }
   .area.is-hidden span { color: var(--soft); }
@@ -231,8 +252,8 @@
   </section>
   <section id="options" class="sheet" aria-label="Tùy chọn" hidden>
     <header><h2>Tùy chọn</h2><button id="options-shut" type="button" aria-label="Đóng tùy chọn">×</button></header>
-    <div id="tabs" aria-label="Nhóm tùy chọn"></div>
-    <div id="pages"></div>
+    <div id="tabs" class="tabs" aria-label="Nhóm tùy chọn"></div>
+    <div id="pages" class="pages"></div>
   </section>
   <section id="store" class="sheet" aria-label="Shop" hidden>
     <header><h2>Shop</h2><b id="coins"></b><button id="store-shut" type="button" aria-label="Đóng shop">×</button></header>
@@ -240,7 +261,8 @@
   </section>
   <section id="shelves" class="sheet" aria-label="Thư viện" hidden>
     <header><h2>Thư viện</h2><button id="shelves-shut" type="button" aria-label="Đóng thư viện">×</button></header>
-    <div class="choices" id="book"></div>
+    <div id="shelf-tabs" class="tabs" aria-label="Thư viện"></div>
+    <div id="shelf-pages" class="pages"></div>
   </section>
   <section id="wardrobe" class="sheet" hidden></section>
   <section id="director" class="sheet" aria-label="Giám đốc" hidden>

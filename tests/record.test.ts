@@ -213,7 +213,7 @@ test('each turn that ends well counts once, with the time it took, and yesterday
   expect(turnEnded(r, false, T0 + 6000).work).toEqual([[T0 + 5000, 5000]])
   r = turnEnded(turnStarted(r, T0 + HOUR), true, T0 + 2 * HOUR)
   expect(r.work).toEqual([[T0 + 5000, 5000]])
-  expect(turnEnded(turnStarted(r, T0 + 25 * HOUR), false, T0 + 26 * HOUR).work).toEqual([[T0 + 26 * HOUR, HOUR]])
+  expect(turnEnded(turnStarted(r, T0 + 170 * HOUR), false, T0 + 171 * HOUR).work).toEqual([[T0 + 171 * HOUR, HOUR]])
 })
 
 test('a file given again is an update only when it changed since', () => {

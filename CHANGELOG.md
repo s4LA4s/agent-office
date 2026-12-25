@@ -1,5 +1,32 @@
 # What is new
 
+## 1.4.0 – 25 December 2026
+
+Three things that save you from watching the office all the time.
+
+![A room with little context left, the same in the list of sessions, the calendar with made-up data, and the button for a newer version](docs/1.4/overview.png)
+
+### A warning when the context runs out
+
+When 15% of the context of a session is left, the sign of its room gets an orange mark. The list of sessions shows how much is left, and the window says it once. So you can finish the task or open a new session before the app compacts the chat.
+
+You can choose 10%, 15% or 25%, or turn it off: options, tab **General**, **Low context alert**.
+
+### A calendar of your work
+
+The library has a second tab with the last 17 weeks. The brighter a day, the longer was the work. Point at a day to see its turns and hours. Below it stand this week, the busiest day and the longest streak. A click on the page **Today** of the wall board opens it too.
+
+The calendar begins with this version, so it is almost empty at first. If the window stays closed for less than a week, it counts the missing days when you open it again.
+
+### A note about newer versions
+
+If you turn on **Update alert** on the tab **General**, the window asks GitHub twice a day for the newest version, and shows a button when there is one. It is off at the start, because the office sends nothing over the network without your consent. The question contains nothing about you or your sessions.
+
+### Good to know
+
+- The free context is rounded to steps of 5%.
+- The hours of sessions that run at the same time are added up, so a day can have more hours than you sat there.
+
 ## 1.3.0 – 24 December 2026
 
 A large update of what there is to see. The work that the office shows did not change.

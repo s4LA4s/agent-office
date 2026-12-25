@@ -38,14 +38,15 @@ export const newRecord = (id: string, name: string, now: number): SessionRecord 
 
 export const turnStarted = (r: SessionRecord, now: number): SessionRecord => ({ ...r, turn: 'working', isStuck: false, turnAt: now, activeAt: now })
 
-const DAY_MS = 24 * 60 * 60_000
+// The calendar of the window can have been shut for some days.
+const WEEK_MS = 7 * 24 * 60 * 60_000
 // One entry for each turn that ended well: when, and how long it took. A turn never began before the last one ended.
 function workAfter(r: SessionRecord, now: number) {
   if (r.turn !== 'working' || r.turnAt === undefined) return {}
   const before = r.work ?? []
   const start = Math.max(r.turnAt, before.at(-1)?.[0] ?? 0)
 
-  return { work: [...before.filter(([at]) => now - at < DAY_MS), [now, now - start] as [number, number]] }
+  return { work: [...before.filter(([at]) => now - at < WEEK_MS), [now, now - start] as [number, number]] }
 }
 
 export const turnEnded = (r: SessionRecord, isFailed: boolean, now: number): SessionRecord => ({

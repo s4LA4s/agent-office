@@ -37,5 +37,5 @@ export function newTabs(bar: HTMLElement, pages: HTMLElement, names: readonly { 
   }
   show(names[0]!.id)
 
-  return (id: string) => all.find(one => one.id === id)!.page
+  return { show, pageOf: (id: string) => all.find(one => one.id === id)!.page }
 }

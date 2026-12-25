@@ -106,3 +106,14 @@ test('a room that the person hid stays hidden, whatever its session still does, 
   for (const r of [busy, done, blocked(busy, true, T0 + 3 * MIN)]) expect(isHidden(roomAt(r, T0 + 6 * MIN), hiddenAt)).toBe(true)
   expect(isHidden(roomAt(turnStarted(done, T0 + 7 * MIN), T0 + 7 * MIN), hiddenAt)).toBe(false)
 })
+
+// Whoever knows it in time can finish the task before the app forgets half of it.
+test('a session with little context left tells of it in the list and on its sign, from the share that the person chose', () => {
+  const room = { ...floorOf([{ ...turnEnded(working(), false, T0 + MIN), left: 15, beatAt: T0 + MIN }], T0 + MIN).rooms[0]! }
+  expect([statusOf(room, T0 + MIN, 15).more, statusOf(room, T0 + MIN, 10).more, statusOf(room, T0 + MIN, 0).more]).toEqual(['còn 15% context', 'vừa rồi', 'vừa rồi'])
+  expect([tipOfRoom(room, T0 + MIN, 15).note, tipOfRoom(room, T0 + MIN, 10).note]).toEqual([expect.stringContaining('Context còn 15%'), undefined])
+  // It still says first of all whether it needs the person.
+  expect(statusOf(room, T0 + MIN, 15).words).toBe('Đã xong')
+  const unknown = { ...room, lead: { ...room.lead, left: null } }
+  expect(statusOf(unknown, T0 + MIN, 25).more).toBe('vừa rồi')
+})

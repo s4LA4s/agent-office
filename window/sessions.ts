@@ -1,10 +1,10 @@
 import type { Room } from '../types'
 import { make, write } from './dom'
 import { explain } from './tips'
-import { appOf, inOrder, matches, statusOf, summaryOf, tipOfRoom } from './words'
+import { appOf, inOrder, lowOf, matches, statusOf, summaryOf, tipOfRoom } from './words'
 import { tr } from '../hooks/tongue'
 
-type Does = { go: (id: string) => void; start: (room: Room) => void; hide: (id: string) => void; bring: (id: string) => void }
+type Does = { go: (id: string) => void; start: (room: Room) => void; hide: (id: string) => void; bring: (id: string) => void; low: () => number }
 type Row = { root: HTMLLIElement; area: HTMLButtonElement; name: HTMLElement; state: HTMLElement; start: HTMLButtonElement; side: HTMLButtonElement }
 
 // The list of all sessions. It opens upwards from its button in the bar.
@@ -43,14 +43,15 @@ export function newSessions(drawer: HTMLElement, toggle: HTMLButtonElement, does
   // The nodes stay the same while the words change, so that a click that has begun still ends on its row.
   function fillRow(room: Room, isAway: boolean, now: number): Row {
     const row = rows.get(room.id) ?? newRow(room.id)
-    const { tone, words, more } = statusOf(room, now)
+    const { tone, words, more } = statusOf(room, now, does.low())
     const kind = `area is-${tone}${isAway ? ' is-hidden' : ''}`
     if (row.area.className !== kind) row.area.className = kind
     // The row says it all, unless its name is cut off. A card would only cover the rows beside it.
-    explain(row.area, () => (row.name.scrollWidth > row.name.clientWidth ? tipOfRoom(room, Date.now()) : null))
+    explain(row.area, () => (row.name.scrollWidth > row.name.clientWidth ? tipOfRoom(room, Date.now(), does.low()) : null))
     row.area.setAttribute('aria-current', String(room.id === current))
     write(row.name, room.name)
     row.area.toggleAttribute('data-codex', room.app === 'codex')
+    row.state.classList.toggle('is-low', lowOf(room, does.low()) !== null)
     write(row.state, more ? `${words} · ${more}` : words)
     row.start.setAttribute('aria-label', tr('Mở {name} trong {app}', { name: room.name, app: appOf(room) }))
     explain(row.start, () => ({ title: tr('Mở trong {app}', { app: appOf(room) }) }))

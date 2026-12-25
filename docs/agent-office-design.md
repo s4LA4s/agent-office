@@ -29,14 +29,13 @@ Phòng làm việc biến mỗi session thành một căn phòng pixel. Nhìn v�
 **Để sau, chỉ làm khi người dùng yêu cầu**
 
 1. Mở hội thoại của từng agent phụ.
-2. Lịch hoạt động theo ngày, kiểu ô vuông của GitHub.
-3. Xem văn phòng trên điện thoại.
+2. Xem văn phòng trên điện thoại.
 
 **Không làm**
 
 - Không điều khiển agent từ phòng: không mở, dừng hay nhắn tin.
 - Chỉ session trong app Claude desktop và app Codex mới có phòng. Không hỗ trợ VS Code.
-- Không gửi dữ liệu ra ngoài máy.
+- Không gửi dữ liệu ra ngoài máy. Ngoại lệ duy nhất, tắt sẵn: hỏi GitHub số phiên bản mới nhất.
 
 **Coi là thất bại nếu**
 
@@ -419,3 +418,11 @@ Tên hàm, cấu trúc dữ liệu bên trong, màu từng nhân vật, đồ tr
 - Tùy chọn "Phòng Codex" ở tab Chung tắt hết phần này.
 - Không có Claude: chạy `open-office.cmd`. Khi đó dữ liệu cũng nằm ở `~/.claude/agent-office`.
 - Pane cạnh chat chỉ có phòng của Claude.
+
+## 13. Context, lịch và bản mới
+
+- **Sắp hết context:** khi còn từ mức đã chọn trở xuống (mặc định 15 %, làm tròn theo bậc 5 %), biển tên có nhãn cam và danh sách ghi số còn lại. Cửa sổ nhắc một lần. Nó chỉ nhắc lại sau khi context đã tăng lên ít nhất 10 điểm trên mức đó.
+- Phòng đã thấp sẵn lúc mở cửa sổ thì chỉ có nhãn, không nhắc.
+- **Lịch** (`window/days.ts`, `window/calendar.ts`): mỗi lượt xong tính một lần, vào ngày nó kết thúc. Session giữ các lượt của 7 ngày, cửa sổ tự đếm tiếp và lưu trong `localStorage` (`agent-office-days`), nhiều nhất 400 ngày.
+- Màu của một ngày so với ngày làm lâu nhất trong 17 tuần đang hiện. Ngày có việc thì không bao giờ trông như ngày trống.
+- **Bản mới** (`window/news.ts`): chỉ hỏi khi tùy chọn bật, cách nhau 12 giờ, hoặc 1 giờ nếu lần trước không có mạng. Chỉ nhận số phiên bản dạng `1.4.0`. Số của bản đang chạy lấy từ `plugin.json`.
