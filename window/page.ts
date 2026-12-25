@@ -18,7 +18,7 @@ import type { Floor, Guest } from './guests'
 import { bodiesOf, bodyAt, carry, isShaken, land, landingY, letGo, lift, mouthOf, seatUnder, spotOfBody } from './hands'
 import type { Body, Caught } from './hands'
 import { DIALOGUES, LINES, MEOW, bubbleAt, deckOf, inRows } from './lines'
-import { BOARD, GAIN, TOP, boxOf, gainOf, leafOf, mouseOf, paintAway, paintBay, paintBayGround, paintBoard, paintCat, paintDark, paintDirectorName, paintDust, paintGuests, paintHall, paintHeld, paintLaser, paintLounge, paintLoungeGround, paintMark, paintOwnScreen, paintScreen, paintSuite, paintSuiteEdge, paintSuiteGround, pileBox, shadow, sitterOf } from './paint'
+import { BOARD, DAYS, GAIN, TOP, boxOf, gainOf, leafOf, mouseOf, paintAway, paintBay, paintBayGround, paintBoard, paintCat, paintDark, paintDirectorName, paintDays, paintDust, paintGuests, paintHall, paintHeld, paintLaser, paintLounge, paintLoungeGround, paintMark, paintOwnScreen, paintScreen, paintSuite, paintSuiteEdge, paintSuiteGround, pileBox, shadow, sitterOf } from './paint'
 import { keepIn, kept, newMemory } from './memory'
 import { OPTIONS, paceOf, readChosen } from './options'
 import type { Option } from './options'
@@ -48,14 +48,14 @@ import { FRAME, ROOMS, callerAfter, roomAt, suiteBox, suiteProps } from './suite
 import type { SuiteId } from './suite'
 import { newTabs } from './tabs'
 import { newCalendar } from './calendar'
-import { countedOn, readDays } from './days'
+import { countedOn, readDays, sumsOf, weeksOf } from './days'
 import { EVERY, LATEST, isNewer, releaseOf, versionOf } from './news'
 import { version } from '../.claude-plugin/plugin.json'
 import { newSupport } from './support'
 import { explain, newTips } from './tips'
 import { usesOf } from './uses'
 import { newWardrobe } from './wardrobe'
-import { lowOf, fileStateOf, howOf, isHidden, isListed, statusOf, tipOfFigure, tipOfBoard, tipOfFiles, tipOfRoom, tipOfSuite, todayOf } from './words'
+import { lengthOf as spanOf, lowOf, fileStateOf, howOf, isHidden, isListed, statusOf, tipOfFigure, tipOfBoard, tipOfFiles, tipOfRoom, tipOfSuite, todayOf } from './words'
 import type { Tip } from './words'
 import { BAND, LEAD_DESK, POD, advance, everyone, isAway, isHeld, listen, modeOf, needOf, newWorld, step, turned, zoomFor } from './world'
 import type { Bay, Dust, Spot } from './world'
@@ -105,9 +105,10 @@ const tools = document.querySelector('nav')!
 const closet = byId('wardrobe')
 const shopSheet = byId('store')
 const bookSheet = byId('shelves')
+const daySheet = byId('days')
 const headSheet = byId('director')
 const supportSheet = byId('support')
-const sheets = [menu, closet, shopSheet, bookSheet, headSheet, supportSheet]
+const sheets = [menu, closet, shopSheet, bookSheet, daySheet, headSheet, supportSheet]
 
 
 const KEPT = 'agent-office'
@@ -398,13 +399,15 @@ function paint() {
   const plates = { shop: tr('{n} xu', { n: purse.coins }), library: `${metNow()}/${BOOK.length}` }
   const page = pageNow()
   const counted = page === 'today' ? todayOf(work, Date.now()) : page === 'codex' ? codexLimits : limits
+  const squares = weeksOf(days, Date.now(), DAYS.weeks)
   const standing = world.bays.map(({ spot, size, kit, isMirrored, built, room, row }) => [spot, size, kit, isMirrored, [...built], room.racks.length, row])
   // Whatever stands still, and nobody can stand behind. The lights of a feast change on the same beat as in paint.ts.
-  const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS) % 2, isShaking(world.time) ? world.time : 0, page, codexLimits.length > 0, counted, world.rows, standing, purse.owned, purse.stored, rooms, plates])
+  const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS) % 2, isShaking(world.time) ? world.time : 0, page, codexLimits.length > 0, counted, squares, world.rows, standing, purse.owned, purse.stored, rooms, plates])
   scenery(ctx, key, on => {
     moveOn(on, 0, 0)
     paintHall(on, -left - 1, width - left + 1, -top, height - top, world.time)
     paintBoard(on, counted, page === 'today' || codexLimits.length === 0 ? null : page === 'codex' ? 'Codex' : 'Claude', Date.now())
+    paintDays(on, squares)
     paintScreens(on, row => row > 0)
     moveOn(on, 0, 0)
     if (world.rows.length > 0) paintLoungeGround(on, -left - 1, width - left + 1, floor.end, height - top, world.time)
@@ -608,7 +611,7 @@ function showLifted() {
 const isMenuOpen = () => [panel, ...sheets].some(one => !one.hidden) || sessions.isOpen()
 
 function showHand() {
-  const cursor = caught?.floorY === null ? 'grabbing' : isMenuOpen() ? '' : underHand() ? 'grab' : roomHere() || signHere() || isOnBoard() || boothHere() || (!world.isStill && propHere()) ? 'pointer' : ''
+  const cursor = caught?.floorY === null ? 'grabbing' : isMenuOpen() ? '' : underHand() ? 'grab' : roomHere() || signHere() || isOnBoard() || isOnDays() || boothHere() || (!world.isStill && propHere()) ? 'pointer' : ''
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
 }
 
@@ -884,11 +887,13 @@ function bayHere(): { bay: Bay; spot: Spot } | undefined {
   return bay && { bay, spot: { x: turned(bay, x - bay.spot.x), y: y - bay.spot.y } }
 }
 const isOnSign = ({ y }: Spot) => y < BAND + 2
-function isOnBoard(): boolean {
+function isOver(board: Spot & { w: number; h: number }): boolean {
   const { x, y } = handNow()
 
-  return pointer !== null && x > BOARD.x && x < BOARD.x + BOARD.w && y > BOARD.y && y < BOARD.y + BOARD.h
+  return pointer !== null && x > board.x && x < board.x + board.w && y > board.y && y < board.y + board.h
 }
+const isOnBoard = () => isOver(BOARD)
+const isOnDays = () => isOver(DAYS)
 const signHere = () => {
   const here = bayHere()
 
@@ -908,10 +913,11 @@ function tipHere(): { tip: Tip; x: number; y: number } | null {
   const room = roomHere()
   if (room !== undefined) return under(tipOfRoomAt(room))
   if (boothHere()) return under({ title: 'Donate me', note: tr('Bấm để xem cách ủng hộ') })
-  if (isOnBoard()) {
-    const tip = pageNow() === 'codex' ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr('Hạn mức token của Codex')) : tipOfBoard(limits, todayOf(work, Date.now()))
+  if (isOnBoard()) return under(pageNow() === 'codex' ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr('Hạn mức token của Codex')) : tipOfBoard(limits, todayOf(work, Date.now())))
+  if (isOnDays()) {
+    const { turns, ms } = sumsOf(days, Date.now()).week
 
-    return under(pageNow() === 'today' ? { ...tip, note: [tip.note, tr('Bấm để xem lịch các ngày')].filter(Boolean).join('\n') } : tip)
+    return under({ title: tr('Lịch làm việc'), state: tr('Tuần này: {turns} lượt xong, {time} làm việc', { turns, time: spanOf(ms) }), note: tr('Bấm để phóng to') })
   }
   const here = bayHere()
   if (here === undefined) return null
@@ -1031,7 +1037,7 @@ function enter(id: SuiteId) {
 }
 const doors = ROOMS.map(({ id, x }) => ({ id, x, button: byId(`room-${id}`) }))
 for (const { id, button } of doors) button.onclick = () => enter(id)
-for (const id of ['store-shut', 'shelves-shut', 'director-shut']) byId(id).onclick = closeMenus
+for (const id of ['store-shut', 'shelves-shut', 'days-shut', 'director-shut']) byId(id).onclick = closeMenus
 
 // Goes to something of the shop at the fair, and points at it for a while: each has a home of its own there, not the next free place.
 const POINTS = 8
@@ -1069,21 +1075,17 @@ const shop = newShop(byId('shop'), {
     closeMenus()
   },
 })
-const shelves = newTabs(byId('shelf-tabs'), byId('shelf-pages'), [{ id: 'book', name: 'Sổ khách' }, { id: 'days', name: 'Lịch' }])
-const book = newBook(shelves.pageOf('book'))
-const calendar = newCalendar(shelves.pageOf('days'))
-function openShelf(id: 'book' | 'days') {
+const book = newBook(byId('book'))
+const calendar = newCalendar(byId('squares'))
+function openDays() {
   closeMenus()
-  shelves.show(id)
-  bookSheet.hidden = false
-  drawNook()
+  daySheet.hidden = false
+  calendar.draw(days, Date.now())
 }
 function drawNook() {
   byId('coins').textContent = tr('{n} xu', { n: purse.coins })
   if (!shopSheet.hidden) shop.draw(purse, happening === null && !world.isStill ? ableNow() : [])
-  if (bookSheet.hidden) return
-  book.draw(purse)
-  calendar.draw(days, Date.now())
+  if (!bookSheet.hidden) book.draw(purse)
 }
 function keepPurse(next: Purse) {
   purse = next
@@ -1097,7 +1099,7 @@ function countDays() {
   if (next === days) return
   days = next
   keepIn(DAYS_KEPT, days)
-  drawNook()
+  if (!daySheet.hidden) calendar.draw(days, Date.now())
 }
 // Finished turns bring coins, each once. They rise from the area of their session.
 function earn() {
@@ -1282,7 +1284,7 @@ canvas.addEventListener('pointerdown', event => {
     const bay = signHere()
     if (room !== undefined) enter(room)
     else if (bay !== undefined) openSession(bay.room)
-    else if (isOnBoard() && pageNow() === 'today') openShelf('days')
+    else if (isOnDays()) openDays()
     else if (isOnBoard()) turnedPage = { page: pagesNow()[(pagesNow().indexOf(pageNow()) + 1) % pagesNow().length]!, at: world.time }
     else if (boothHere()) openSupport()
     else knock()
@@ -1382,7 +1384,7 @@ function setPlace(place: Place) {
   keep()
   showTitle()
 }
-const { pageOf } = newTabs(byId('tabs'), byId('pages'), OPTIONS)
+const pageOf = newTabs(byId('tabs'), byId('pages'), OPTIONS)
 const placer = newPlacer(pageOf('window'), place => {
   setPlace(place)
   placer.draw(place, deskNow())

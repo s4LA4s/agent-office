@@ -1,5 +1,12 @@
 # What is new
 
+## 1.4.1 – 25 December 2026
+
+- The calendar moved from the library to the wall, beside the board with the token limits. Click it to enlarge it.
+- Fixed: after an update of the Claude app the office stayed open, but it played no sounds, opened no files and did not follow Codex. Now it recovers by itself within some minutes.
+
+![The small calendar on the wall, and the same calendar enlarged](docs/1.4/calendar.png)
+
 ## 1.4.0 – 25 December 2026
 
 Three things that save you from watching the office all the time.

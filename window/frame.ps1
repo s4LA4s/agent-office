@@ -2,8 +2,14 @@
 # The window has no button on the task bar. An icon in the notification area shows and hides it.
 # The page writes what the person chose, and the file they pressed, as unseen letters at the end of its title.
 # Keep this file ASCII.
-param([string]$Url = '', [string]$Data = '', [switch]$New, [switch]$Auto, [switch]$Open)
+param([string]$Url = '', [string]$Data = '', [switch]$New, [switch]$Auto, [switch]$Open, [switch]$Again)
 $ErrorActionPreference = 'Stop'
+
+# Only the helper, for a window that lost its own. A window that is not there ends it after some seconds.
+if ($Again) {
+  Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-File', "`"$PSCommandPath`"", '-Data', "`"$Data`""
+  exit 0
+}
 
 # Without a session of Claude, for who has only Codex: open-office.cmd starts it this way.
 if ($Open) {
@@ -630,11 +636,11 @@ function Invoke-Asked([string]$verb, [string]$about) {
 # Only one helper works. A newer one asks an older one to go, so that it gives back its strip of the screen first.
 # The number in the name of the mutex goes up with every change of this file: that is how a newer one is told from a second one.
 $leave = New-Object System.Threading.EventWaitHandle($false, 'ManualReset', 'Local\agent-office-frame-leave')
-$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-13')
+$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-14')
 if (-not $alone.WaitOne(0)) { exit 0 }
 function Get-Older {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
-    Where-Object { $_.ProcessId -ne $PID -and "$($_.CommandLine)".Replace('/', '\').Contains("-File `"$PSCommandPath`"") -and "$($_.CommandLine)" -notmatch '-Url|-Open' }
+    Where-Object { $_.ProcessId -ne $PID -and "$($_.CommandLine)".Replace('/', '\').Contains("-File `"$PSCommandPath`"") -and "$($_.CommandLine)" -notmatch '-Url|-Open|-Again' }
 }
 if (Get-Older) {
   [void]$leave.Set()
@@ -745,4 +751,6 @@ try {
 } finally {
   $tray.Dispose()
   [OfficeWindow]::Leave()
+  # The window was closed: this tells the sessions that nobody misses the helper.
+  if ($missing -ge 100) { [CodexLog]::Stop() }
 }

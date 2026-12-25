@@ -1,6 +1,6 @@
 {
   "name": "agent-office",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Draws every Claude session, and every session of the Codex app, as a pixel-art office room: who is working, on what, and who needs you",
   "author": { "name": "s4LA4s", "url": "https://github.com/s4LA4s" },
   "homepage": "https://github.com/s4LA4s/agent-office",

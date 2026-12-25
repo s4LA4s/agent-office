@@ -14,7 +14,7 @@ Each session is a room. Claude or Codex sits at a desk, helper agents sit beside
 - A list of all sessions, with the ones that need you first. Press the arrow beside one to open it in its app.
 - The token limits of Claude and of Codex, and what was done today.
 - A warning on the sign of a room when its session has little context left.
-- A calendar in the library that shows how much was done on each day.
+- A small calendar on the wall that shows how much was done on each day. Click it to enlarge it.
 - With Claude: a pane beside the chat, with the rooms of Claude in short.
 
 For fun:

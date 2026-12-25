@@ -12,7 +12,7 @@ import { CLOUD, cloud, coin, cup, dizzy, emote, envelope, football, mouse, pizza
 import type { Emote } from './fx'
 import type { Guest } from './guests'
 import type { Body } from './hands'
-import { KITS, alarmBoard, discoBall, limitBoard } from './kits'
+import { KITS, alarmBoard, dayBoard, discoBall, limitBoard } from './kits'
 import * as room from './room'
 import type { Paper, Sign } from './room'
 import { canvasOf, nudged, stamp, stretch, tile } from './stage'
@@ -20,6 +20,7 @@ import { gaugeColor, lengthOf, limitName, shortReset } from './words'
 import type { Today } from './words'
 import { FOOT, IN_LOUNGE, LIES, SPARE, STANDS, TREE, alongWall, idOf, swayOf } from './props'
 import type { Leaf, StandName } from './props'
+import type { Day } from './days'
 import { paintFar } from './paintfire'
 import { guestOf, headNow, scene } from './scene'
 import { DESK, FRAME, ROOMS } from './suite'
@@ -725,6 +726,16 @@ export function paintBoard(ctx: Ctx, page: readonly Limit[] | Today, whose: stri
     fill(ctx, '#2f3560', BOARD.x + 4, y + 5.5, 42, 1.5)
     fill(ctx, color, BOARD.x + 4, y + 5.5, (42 * Math.min(100, used)) / 100, 1.5)
   })
+}
+
+// The calendar of what was done, small on the wall: a square for each day, a column for each week. The colours are those of the large one in index.html.
+export const DAYS = { x: 134, y: -50, w: 36, h: 14, weeks: 16 }
+const DAY_COLORS = ['#322b4a', '#35594f', '#3f8465', '#58b884', '#a5ecb9'] as const
+export function paintDays(ctx: Ctx, weeks: readonly (readonly Day[])[]) {
+  stamp(ctx, 'day-board', dayBoard, DAYS.x, DAYS.y)
+  weeks.forEach((week, i) => week.forEach(({ level, isAhead }, j) => {
+    if (!isAhead) fill(ctx, DAY_COLORS[level], DAYS.x + 2.5 + i * 2, DAYS.y + 2 + j * 1.5, 1.5, 1)
+  }))
 }
 
 function paintToday(ctx: Ctx, { turns, files, ms }: Today) {

@@ -118,7 +118,7 @@ export const tipOfFigure = ({ name, act, left }: Figure): Tip => ({
 // waiting: the names of the sessions that need the person; met: how many of all characters they know.
 export function tipOfSuite(id: 'director' | 'shop' | 'library', { waiting, coins, met, all }: { waiting: readonly string[]; coins: number; met: number; all: number }): Tip {
   if (id === 'shop') return { title: tr('Shop'), state: tr('Bạn có {n} xu', { n: coins }), note: tr('Bấm để mua đồ cho hội chợ, hoặc gọi pizza') }
-  if (id === 'library') return { title: tr('Thư viện'), state: tr('Đã gặp {met}/{all} khách', { met, all }), note: tr('Bấm để mở sổ khách và lịch') }
+  if (id === 'library') return { title: tr('Thư viện'), state: tr('Đã gặp {met}/{all} khách', { met, all }), note: tr('Bấm để mở sổ khách') }
   if (waiting.length === 0) return { title: tr('Phòng giám đốc'), state: tr('Chưa có session nào cần bạn'), note: tr('Bấm để đặt tên và chọn nhân vật của bạn') }
 
   return { title: tr('Phòng giám đốc'), tone: 'needs', state: tr('{n} session cần bạn', { n: waiting.length }), step: waiting.join('\n'), note: tr('Bấm để tới, bấm nữa để sang session kế. Chuột phải để đổi tên và nhân vật.') }

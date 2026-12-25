@@ -119,7 +119,8 @@
   .wide:disabled { opacity: .45; cursor: default; }
   .face { display: grid; justify-items: center; min-width: 0; padding: 4px 0; overflow: hidden; background: var(--ink); font-size: 11px; line-height: 1.2; text-align: center; }
   .face canvas { height: 52px; object-fit: none; object-position: top; }
-  .calendar { --day: calc((100% - 28px - 16 * 3px) / 17); display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 3px; font-size: 10px; line-height: 1; color: var(--soft); }
+  .sheet.is-large { width: min(100%, 640px); }
+  .calendar { display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 3px; font-size: 10px; line-height: 1; color: var(--soft); }
   .months { display: grid; grid-column: 2; grid-template-columns: repeat(17, minmax(0, 1fr)); gap: 3px; height: 12px; white-space: nowrap; }
   .weekdays { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; align-items: center; }
   .squares { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
@@ -261,8 +262,11 @@
   </section>
   <section id="shelves" class="sheet" aria-label="Thư viện" hidden>
     <header><h2>Thư viện</h2><button id="shelves-shut" type="button" aria-label="Đóng thư viện">×</button></header>
-    <div id="shelf-tabs" class="tabs" aria-label="Thư viện"></div>
-    <div id="shelf-pages" class="pages"></div>
+    <div class="choices" id="book"></div>
+  </section>
+  <section id="days" class="sheet is-large" aria-label="Lịch làm việc" hidden>
+    <header><h2>Lịch làm việc</h2><button id="days-shut" type="button" aria-label="Đóng lịch">×</button></header>
+    <div class="choices" id="squares"></div>
   </section>
   <section id="wardrobe" class="sheet" hidden></section>
   <section id="director" class="sheet" aria-label="Giám đốc" hidden>

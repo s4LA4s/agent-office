@@ -423,6 +423,7 @@ Tên hàm, cấu trúc dữ liệu bên trong, màu từng nhân vật, đồ tr
 
 - **Sắp hết context:** khi còn từ mức đã chọn trở xuống (mặc định 15 %, làm tròn theo bậc 5 %), biển tên có nhãn cam và danh sách ghi số còn lại. Cửa sổ nhắc một lần. Nó chỉ nhắc lại sau khi context đã tăng lên ít nhất 10 điểm trên mức đó.
 - Phòng đã thấp sẵn lúc mở cửa sổ thì chỉ có nhãn, không nhắc.
-- **Lịch** (`window/days.ts`, `window/calendar.ts`): mỗi lượt xong tính một lần, vào ngày nó kết thúc. Session giữ các lượt của 7 ngày, cửa sổ tự đếm tiếp và lưu trong `localStorage` (`agent-office-days`), nhiều nhất 400 ngày.
+- **Lịch** (`window/days.ts`, `window/calendar.ts`) treo nhỏ trên tường, cạnh bảng hạn mức, 16 tuần. Bấm vào thì hiện lịch lớn 17 tuần. Mỗi lượt xong tính một lần, vào ngày nó kết thúc. Session giữ các lượt của 7 ngày, cửa sổ tự đếm tiếp và lưu trong `localStorage` (`agent-office-days`), nhiều nhất 400 ngày.
 - Màu của một ngày so với ngày làm lâu nhất trong 17 tuần đang hiện. Ngày có việc thì không bao giờ trông như ngày trống.
 - **Bản mới** (`window/news.ts`): chỉ hỏi khi tùy chọn bật, cách nhau 12 giờ, hoặc 1 giờ nếu lần trước không có mạng. Chỉ nhận số phiên bản dạng `1.4.0`. Số của bản đang chạy lấy từ `plugin.json`.
+- **Chương trình trợ giúp bị tắt ngang** (ví dụ app Claude tự cập nhật): nó ghi `codex.js` ít nhất 20 giây một lần, và xóa tệp này khi cửa sổ đóng. Tệp còn đó mà cũ hơn 90 giây thì session đang ghi `office.js` gọi `frame.ps1 -Again` để bật lại, cách nhau ít nhất 5 phút.

@@ -229,6 +229,19 @@ async function openWindow($: EngineInterface, isAuto = false) {
   $.ui.toast(tr('Không mở được Edge. Bạn mở tệp này bằng trình duyệt: {url}', { url }))
 }
 
+// The helper of the window writes codex.js at least every 20 seconds, and takes it away when it goes because the window was closed.
+// So an old one was left by a helper that was stopped from outside, as an update of the app does it: the window still stands there, without sounds, and opens no file.
+const LOST_MS = 90_000
+const AGAIN_MS = 5 * 60_000
+let revivedAt = -Infinity
+async function revive($: EngineInterface) {
+  if (now - revivedAt < AGAIN_MS) return
+  const sign = await $.fs.stat(fileOf().replace(/office\.js$/, 'codex.js')).catch(() => null)
+  if (sign?.kind !== 'file' || now - sign.mtimeMs < LOST_MS) return
+  revivedAt = now
+  await $.process.run(['powershell', '-NoProfile', '-File', `${$.plugin.root.replaceAll('\\', '/')}/window/frame.ps1`, '-Again', '-Data', fileOf()]).catch(() => null)
+}
+
 async function tick($: EngineInterface) {
   if (isTicking || isOver) return
   isTicking = true
@@ -248,6 +261,7 @@ async function tick($: EngineInterface) {
         const records = await everyone($, record)
         if (isSeen) await look($, record, records)
         if (isWindowWanted) await report($, record, records)
+        if (isWindowWanted && isWriter && home !== '' && ticks % SLOW_TICKS === 0) await revive($)
       }
       await share($)
     }

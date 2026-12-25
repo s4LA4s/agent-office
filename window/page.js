@@ -871,10 +871,6 @@
     "còn {n}% context": "{n}% context left",
     "{name} sắp hết context: còn {n}%": "{name} is low on context: {n}% left",
     "Context còn {n}%. Khi hết, {app} tự nén hội thoại và quên bớt chi tiết. Nên chốt việc đang làm, hoặc mở session mới.": "{n}% context left. When it runs out, {app} compacts the chat and forgets some details. Wrap up this task, or open a new session.",
-    "Sổ khách": "Guest book",
-    "Lịch": "Calendar",
-    "Bấm để mở sổ khách và lịch": "Click for guest book and calendar",
-    "Bấm để xem lịch các ngày": "Click to see the daily calendar",
     "{n} tuần gần đây": "Last {n} {n|week|weeks}",
     "{turns} lượt xong · {time}": "{turns} {turns|turn|turns} done · {time}",
     "{day}: {turns} lượt xong, {time} làm việc": "{day}: {turns} {turns|turn|turns} done, {time} of work",
@@ -888,7 +884,12 @@
     "Lịch ghi từ ngày {day}. Giờ của các session chạy cùng lúc được cộng lại.": "Recorded since {day}. Hours of sessions that run at the same time are added up.",
     "Báo có bản mới": "Update alert",
     "Có bản {version}. Mở Tùy chọn để xem.": "Version {version} is out. Open Options to see it.",
-    "Có bản {version} · Xem có gì mới": "Version {version} · See what's new"
+    "Có bản {version} · Xem có gì mới": "Version {version} · See what's new",
+    "Bấm để mở sổ khách": "Click for guest book",
+    "Lịch làm việc": "Work calendar",
+    "Đóng lịch": "Close calendar",
+    "Bấm để phóng to": "Click to enlarge",
+    "Tuần này: {turns} lượt xong, {time} làm việc": "This week: {turns} {turns|turn|turns} done, {time} of work"
   };
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/tongue.ts
@@ -902,7 +903,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 48;
+  var LOOK = 49;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var SILENT_MS = 60000;
@@ -1921,7 +1922,7 @@
     if (id === "shop")
       return { title: tr("Shop"), state: tr("Bạn có {n} xu", { n: coins }), note: tr("Bấm để mua đồ cho hội chợ, hoặc gọi pizza") };
     if (id === "library")
-      return { title: tr("Thư viện"), state: tr("Đã gặp {met}/{all} khách", { met, all }), note: tr("Bấm để mở sổ khách và lịch") };
+      return { title: tr("Thư viện"), state: tr("Đã gặp {met}/{all} khách", { met, all }), note: tr("Bấm để mở sổ khách") };
     if (waiting.length === 0)
       return { title: tr("Phòng giám đốc"), state: tr("Chưa có session nào cần bạn"), note: tr("Bấm để đặt tên và chọn nhân vật của bạn") };
     return { title: tr("Phòng giám đốc"), tone: "needs", state: tr("{n} session cần bạn", { n: waiting.length }), step: waiting.join(`
@@ -12272,6 +12273,10 @@ ${words.slice(gap + 1)}`;
       for (const y of [2, 40])
         pix.rect(x, y, 2, 2, c.glint).set(x + 1, y + 1, c.deep);
   });
+  var dayBoard = lay(72, 28)((pix) => {
+    const c = tone("#6a6580");
+    pix.box(1, 1, 70, 26, c.base, 1).rect(2, 1, 68, 1, c.glint).rect(1, 2, 1, 24, c.light).rect(70, 2, 1, 24, c.shade).rect(2, 26, 68, 1, c.shade).rect(3, 3, 66, 22, "#120e1e").rect(4, 4, 65, 21, "#1e1a30");
+  });
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/props.ts
   var FOOT = -12;
@@ -13095,6 +13100,15 @@ ${words.slice(gap + 1)}`;
       fill(ctx, "#2f3560", BOARD.x + 4, y + 5.5, 42, 1.5);
       fill(ctx, color, BOARD.x + 4, y + 5.5, 42 * Math.min(100, used) / 100, 1.5);
     });
+  }
+  var DAYS2 = { x: 134, y: -50, w: 36, h: 14, weeks: 16 };
+  var DAY_COLORS = ["#322b4a", "#35594f", "#3f8465", "#58b884", "#a5ecb9"];
+  function paintDays(ctx, weeks) {
+    stamp(ctx, "day-board", dayBoard, DAYS2.x, DAYS2.y);
+    weeks.forEach((week, i) => week.forEach(({ level, isAhead }, j) => {
+      if (!isAhead)
+        fill(ctx, DAY_COLORS[level], DAYS2.x + 2.5 + i * 2, DAYS2.y + 2 + j * 1.5, 1.5, 1);
+    }));
   }
   function paintToday(ctx, { turns, files, ms }) {
     const rows = [[tr("Hôm nay"), lengthOf(ms), "#ffc24a"], [`✓${turns}`, tr("{n} file", { n: files }), "#5fe0a0"]];
@@ -14212,7 +14226,7 @@ ${words.slice(gap + 1)}`;
       next.tab.focus();
     };
     show2(names[0].id);
-    return { show: show2, pageOf: (id) => all.find((one) => one.id === id).page };
+    return (id) => all.find((one) => one.id === id).page;
   }
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/days.ts
@@ -14337,7 +14351,7 @@ ${words.slice(gap + 1)}`;
     return at >= 0 && a[at] > (b[at] ?? 0);
   }
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/.claude-plugin/plugin.json
-  var version = "1.4.0";
+  var version = "1.4.1";
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/support.ts
   var CODE2 = "support.png";
@@ -14455,9 +14469,10 @@ ${words.slice(gap + 1)}`;
   var closet = byId("wardrobe");
   var shopSheet = byId("store");
   var bookSheet = byId("shelves");
+  var daySheet = byId("days");
   var headSheet = byId("director");
   var supportSheet = byId("support");
-  var sheets = [menu, closet, shopSheet, bookSheet, headSheet, supportSheet];
+  var sheets = [menu, closet, shopSheet, bookSheet, daySheet, headSheet, supportSheet];
   var KEPT2 = "agent-office";
   function middleNow() {
     const { availLeft = 0, availTop = 0, availWidth, availHeight } = screen;
@@ -14709,12 +14724,14 @@ ${words.slice(gap + 1)}`;
     const plates = { shop: tr("{n} xu", { n: purse.coins }), library: `${metNow()}/${BOOK.length}` };
     const page = pageNow();
     const counted = page === "today" ? todayOf(work, Date.now()) : page === "codex" ? codexLimits : limits;
+    const squares = weeksOf(days, Date.now(), DAYS2.weeks);
     const standing3 = world.bays.map(({ spot: spot2, size, kit, isMirrored, built, room, row }) => [spot2, size, kit, isMirrored, [...built], room.racks.length, row]);
-    const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS2) % 2, isShaking(world.time) ? world.time : 0, page, codexLimits.length > 0, counted, world.rows, standing3, purse.owned, purse.stored, rooms, plates]);
+    const key = JSON.stringify([zoom, Math.round(left * zoom), Math.round(top * zoom), today, Math.floor(world.time / LIGHTS2) % 2, isShaking(world.time) ? world.time : 0, page, codexLimits.length > 0, counted, squares, world.rows, standing3, purse.owned, purse.stored, rooms, plates]);
     scenery(ctx, key, (on2) => {
       moveOn(on2, 0, 0);
       paintHall(on2, -left - 1, width - left + 1, -top, height - top, world.time);
       paintBoard(on2, counted, page === "today" || codexLimits.length === 0 ? null : page === "codex" ? "Codex" : "Claude", Date.now());
+      paintDays(on2, squares);
       paintScreens(on2, (row) => row > 0);
       moveOn(on2, 0, 0);
       if (world.rows.length > 0)
@@ -14922,7 +14939,7 @@ ${words.slice(gap + 1)}`;
   }
   var isMenuOpen = () => [panel3, ...sheets].some((one) => !one.hidden) || sessions.isOpen();
   function showHand() {
-    const cursor = caught?.floorY === null ? "grabbing" : isMenuOpen() ? "" : underHand() ? "grab" : roomHere() || signHere() || isOnBoard() || boothHere() || !world.isStill && propHere() ? "pointer" : "";
+    const cursor = caught?.floorY === null ? "grabbing" : isMenuOpen() ? "" : underHand() ? "grab" : roomHere() || signHere() || isOnBoard() || isOnDays() || boothHere() || !world.isStill && propHere() ? "pointer" : "";
     if (canvas.style.cursor !== cursor)
       canvas.style.cursor = cursor;
   }
@@ -15198,10 +15215,12 @@ ${words.slice(gap + 1)}`;
     return bay && { bay, spot: { x: turned(bay, x - bay.spot.x), y: y - bay.spot.y } };
   }
   var isOnSign = ({ y }) => y < BAND + 2;
-  function isOnBoard() {
+  function isOver(board5) {
     const { x, y } = handNow();
-    return pointer !== null && x > BOARD.x && x < BOARD.x + BOARD.w && y > BOARD.y && y < BOARD.y + BOARD.h;
+    return pointer !== null && x > board5.x && x < board5.x + board5.w && y > board5.y && y < board5.y + board5.h;
   }
+  var isOnBoard = () => isOver(BOARD);
+  var isOnDays = () => isOver(DAYS2);
   var signHere = () => {
     const here = bayHere();
     return here !== undefined && isOnSign(here.spot) ? here.bay : undefined;
@@ -15222,10 +15241,11 @@ ${words.slice(gap + 1)}`;
       return under(tipOfRoomAt(room));
     if (boothHere())
       return under({ title: "Donate me", note: tr("Bấm để xem cách ủng hộ") });
-    if (isOnBoard()) {
-      const tip2 = pageNow() === "codex" ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr("Hạn mức token của Codex")) : tipOfBoard(limits, todayOf(work, Date.now()));
-      return under(pageNow() === "today" ? { ...tip2, note: [tip2.note, tr("Bấm để xem lịch các ngày")].filter(Boolean).join(`
-`) } : tip2);
+    if (isOnBoard())
+      return under(pageNow() === "codex" ? tipOfBoard(codexLimits, todayOf(work, Date.now()), tr("Hạn mức token của Codex")) : tipOfBoard(limits, todayOf(work, Date.now())));
+    if (isOnDays()) {
+      const { turns, ms } = sumsOf(days, Date.now()).week;
+      return under({ title: tr("Lịch làm việc"), state: tr("Tuần này: {turns} lượt xong, {time} làm việc", { turns, time: lengthOf(ms) }), note: tr("Bấm để phóng to") });
     }
     const here = bayHere();
     if (here === undefined)
@@ -15336,7 +15356,7 @@ ${words.slice(gap + 1)}`;
   var doors = ROOMS.map(({ id, x }) => ({ id, x, button: byId(`room-${id}`) }));
   for (const { id, button } of doors)
     button.onclick = () => enter(id);
-  for (const id of ["store-shut", "shelves-shut", "director-shut"])
+  for (const id of ["store-shut", "shelves-shut", "days-shut", "director-shut"])
     byId(id).onclick = closeMenus;
   var POINTS = 8;
   var pointed = null;
@@ -15379,23 +15399,19 @@ ${words.slice(gap + 1)}`;
       closeMenus();
     }
   });
-  var shelves = newTabs(byId("shelf-tabs"), byId("shelf-pages"), [{ id: "book", name: "Sổ khách" }, { id: "days", name: "Lịch" }]);
-  var book2 = newBook(shelves.pageOf("book"));
-  var calendar = newCalendar(shelves.pageOf("days"));
-  function openShelf(id) {
+  var book2 = newBook(byId("book"));
+  var calendar = newCalendar(byId("squares"));
+  function openDays() {
     closeMenus();
-    shelves.show(id);
-    bookSheet.hidden = false;
-    drawNook();
+    daySheet.hidden = false;
+    calendar.draw(days, Date.now());
   }
   function drawNook() {
     byId("coins").textContent = tr("{n} xu", { n: purse.coins });
     if (!shopSheet.hidden)
       shop3.draw(purse, happening === null && !world.isStill ? ableNow() : []);
-    if (bookSheet.hidden)
-      return;
-    book2.draw(purse);
-    calendar.draw(days, Date.now());
+    if (!bookSheet.hidden)
+      book2.draw(purse);
   }
   function keepPurse(next2) {
     purse = next2;
@@ -15410,7 +15426,8 @@ ${words.slice(gap + 1)}`;
       return;
     days = next2;
     keepIn(DAYS_KEPT, days);
-    drawNook();
+    if (!daySheet.hidden)
+      calendar.draw(days, Date.now());
   }
   function earn() {
     const { purse: next2, won } = payFor(purse, work, Date.now());
@@ -15598,8 +15615,8 @@ ${words.slice(gap + 1)}`;
         enter(room);
       else if (bay !== undefined)
         openSession(bay.room);
-      else if (isOnBoard() && pageNow() === "today")
-        openShelf("days");
+      else if (isOnDays())
+        openDays();
       else if (isOnBoard())
         turnedPage = { page: pagesNow()[(pagesNow().indexOf(pageNow()) + 1) % pagesNow().length], at: world.time };
       else if (boothHere())
@@ -15704,7 +15721,7 @@ ${words.slice(gap + 1)}`;
     keep();
     showTitle();
   }
-  var { pageOf } = newTabs(byId("tabs"), byId("pages"), OPTIONS);
+  var pageOf = newTabs(byId("tabs"), byId("pages"), OPTIONS);
   var placer = newPlacer(pageOf("window"), (place5) => {
     setPlace(place5);
     placer.draw(place5, deskNow());

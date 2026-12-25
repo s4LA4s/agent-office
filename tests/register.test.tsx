@@ -677,3 +677,38 @@ test('the pane speaks the language that the person chose', async ($: any, on: an
   expect(await ui.find({ type: 'Button', key: 'window' })).toMatchObject({ props: { label: 'Open office' } })
   await ui.unmount()
 })
+
+// An update of the app stops the helper and leaves the window. The person would only notice that it is silent.
+test('a window that lost its helper gets a new one, and one that was closed is left alone', async ($: any, on: any) => {
+  const sign = 'C:/u/.claude/agent-office/codex.js'
+  const { world, clock } = await open($, on, { kept: new Map<string, unknown>([['isWindowWanted', true]]) })
+  let now = 1_001_000
+  const pass = (ms: number) => ((now += ms), clock.advance(ms))
+  const helpers = () => world.started.filter(argv => argv.includes('-Again')).length
+  // The window was closed: the helper took its file away.
+  await pass(120_000)
+  expect(helpers()).toBe(0)
+  // It lives as long as it writes.
+  for (let i = 0; i < 6; i += 1) {
+    world.changed[sign] = now
+    await pass(20_000)
+  }
+  expect(helpers()).toBe(0)
+  await pass(120_000)
+  expect(helpers()).toBe(1)
+  expect(world.started.at(-1)!.at(-1)!.endsWith('/agent-office/office.js')).toBe(true)
+  // It may need some time, and it may not come at all: no start after start.
+  await pass(120_000)
+  expect(helpers()).toBe(1)
+  await pass(300_000)
+  expect(helpers()).toBe(2)
+})
+
+test('only the session that writes for the window looks after its helper', async ($: any, on: any) => {
+  const { world, clock } = await open($, on, { changed: { 'C:/u/.claude/agent-office/codex.js': 0 }, kept: new Map<string, unknown>([['isWindowWanted', true], ['room:s9', neighbour({ look: LOOK + 1, startedAt: 1 })]]) })
+  for (let now = 1_001_000; now < 1_100_000; now += 10_000) {
+    world.kept.set('room:s9', neighbour({ look: LOOK + 1, startedAt: 1, beatAt: now }))
+    await clock.advance(10_000)
+  }
+  expect(world.started.length).toBe(0)
+})

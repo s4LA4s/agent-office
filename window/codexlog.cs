@@ -40,7 +40,7 @@ public static class CodexLog {
   static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 200 };
   static string home, target, written = "";
   static DateTime writtenAt, namesAt;
-  static bool isOpen;
+  static bool isOpen, isOver;
   public static volatile bool IsOn = true;
   public static volatile string Trouble = "";
 
@@ -260,7 +260,10 @@ public static class CodexLog {
       if (Is(last, "gone") && (double)last["at"] < turn) room.Events.RemoveAll(one => (Is(one, "helper", "again", "gone") && (string)one["id"] == id) || AgentOf(one) == id);
     }
   }
+  // Takes the file away, and writes no other.
+  public static void Stop() { lock (gate) { isOver = true; File.Delete(target); } }
   static void Write() {
+    if (isOver) return;
     double now = Now();
     List<object> list = new List<object>();
     if (IsOn) foreach (Room room in rooms.Values.Where(one => one.Events.Count > 0 && now - one.Touched < 7 * 864e5).OrderBy(one => one.Started)) {

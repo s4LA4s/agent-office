@@ -497,3 +497,8 @@ export const limitBoard = lay(100, 44)(pix => {
   pix.box(1, 1, 98, 42, c.base, 1).rect(2, 1, 96, 1, c.glint).rect(1, 2, 1, 40, c.light).rect(97, 2, 2, 40, c.shade).rect(2, 41, 96, 2, c.shade).rect(4, 4, 92, 36, '#120e1e').rect(5, 5, 91, 35, '#1e1a30').rect(89, 41, 4, 1, '#4fd894')
   for (const x of [2, 96]) for (const y of [2, 40]) pix.rect(x, y, 2, 2, c.glint).set(x + 1, y + 1, c.deep)
 })
+// The small calendar beside it. Its squares are painted over it: see paintDays in paint.ts.
+export const dayBoard = lay(72, 28)(pix => {
+  const c = tone('#6a6580')
+  pix.box(1, 1, 70, 26, c.base, 1).rect(2, 1, 68, 1, c.glint).rect(1, 2, 1, 24, c.light).rect(70, 2, 1, 24, c.shade).rect(2, 26, 68, 1, c.shade).rect(3, 3, 66, 22, '#120e1e').rect(4, 4, 65, 21, '#1e1a30')
+})
