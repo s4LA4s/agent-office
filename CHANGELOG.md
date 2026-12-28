@@ -1,5 +1,9 @@
 # What is new
 
+## 1.5.1 – 28 December 2026
+
+- `/office` now opens the office window at once. Before, it only opened the pane beside the chat, and you had to press **Open office** there. If the window is open already, `/office` brings it to the front.
+
 ## 1.5.0 – 25 December 2026
 
 - Windows notifications: when a session has waited for you for 15 minutes, the office reminds you once. A click opens that session. This works for Claude and for Codex.

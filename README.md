@@ -48,8 +48,7 @@ You need Windows 10 or 11 and Microsoft Edge. The rest depends on the app that y
 
 2. In the Claude desktop app, press **+** beside the prompt box, then **Plugins**, then **Add marketplace**.
 3. Type `s4LA4s/agent-office`, then add the plugin.
-4. Open a session in the Code tab. A pane with the rooms appears beside the chat. If you closed it, type `/office`.
-5. Press **Open office** ("Mở văn phòng") in the pane.
+4. Open a session in the Code tab, and type `/office`. The office opens in its own window. A pane with the rooms also appears beside the chat.
 
 If you use the Codex desktop app too, its sessions appear in the same window. There is nothing more to install.
 
@@ -125,8 +124,7 @@ Bạn cần Windows 10 hoặc 11 và Microsoft Edge.
 
 2. Trong app Claude trên máy tính, bấm **+** cạnh ô nhập tin nhắn, rồi bấm **Plugins**, rồi bấm **Add marketplace**.
 3. Gõ `s4LA4s/agent-office`, rồi thêm plugin.
-4. Mở một session trong tab Code. Một pane có các phòng hiện ra cạnh khung chat. Nếu bạn đã đóng nó, gõ `/office`.
-5. Bấm **Mở văn phòng** trong pane.
+4. Mở một session trong tab Code, rồi gõ `/office`. Văn phòng mở trong cửa sổ riêng. Một pane có các phòng cũng hiện ra cạnh khung chat.
 
 Các session của app Codex hiện trong cùng cửa sổ đó. Bạn không cần cài thêm gì.
 

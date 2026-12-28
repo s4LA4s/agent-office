@@ -213,8 +213,8 @@ async function report($: EngineInterface, own: SessionRecord, records: SessionRe
 const urlOf = (path: string) => `file:///${encodeURI(path.replaceAll('\\', '/').replace(/^\/+/, ''))}`
 
 // isAuto: with the app and not by the person. Then the program (frame.ps1) opens it only once for each run of the app, so that it stays closed when the person has closed it.
-async function openWindow($: EngineInterface, isAuto = false) {
-  if (now - openedAt < OPENING_MS) return
+async function openWindow($: EngineInterface, isAuto = false): Promise<boolean> {
+  if (now - openedAt < OPENING_MS) return true
   openedAt = now
   isWindowWanted = true
   await $.store.set(WINDOW, true).catch(() => undefined)
@@ -224,9 +224,11 @@ async function openWindow($: EngineInterface, isAuto = false) {
   const isOpen = await start(['powershell', '-NoProfile', '-File', `${pages}/frame.ps1`, '-Url', url, '-Data', fileOf(), ...(isAuto ? ['-Auto'] : [])])
   // Nothing opened by itself: a press on the button now is no second one.
   if (isAuto && !isOpen) openedAt = -Infinity
-  if (isOpen || isAuto) return
-  if (await start(['cmd', '/c', 'start', '', 'msedge', `--app=${url}`])) return
+  if (isOpen || isAuto) return isOpen
+  if (await start(['cmd', '/c', 'start', '', 'msedge', `--app=${url}`])) return true
   $.ui.toast(tr('Không mở được Edge. Bạn mở tệp này bằng trình duyệt: {url}', { url }))
+
+  return false
 }
 
 // The helper of the window writes codex.js at least every 20 seconds, and takes it away when it goes because the window was closed.
@@ -476,7 +478,7 @@ export const register: Register = on => {
     await openPane($)
     await $.store.set(WANTED, true).catch(() => undefined)
 
-    return { text: tr('Đã mở phòng làm việc cạnh chat. Bấm "Mở văn phòng" để xem cả văn phòng ở cửa sổ riêng.') }
+    return { text: (await openWindow($)) ? tr('Đã mở văn phòng ở cửa sổ riêng.') : tr('Không mở được {name}', { name: 'Edge' }) }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e, next) => {

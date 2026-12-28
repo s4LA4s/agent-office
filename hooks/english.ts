@@ -354,7 +354,7 @@ export const EN = {
   'Không mở được Edge. Bạn mở tệp này bằng trình duyệt: {url}': 'Couldn\'t open Edge. Open this file in a browser: {url}',
   '(lỗi)': '(error)',
   'Mở phòng làm việc của các agent': 'Open the office of your agents',
-  'Đã mở phòng làm việc cạnh chat. Bấm "Mở văn phòng" để xem cả văn phòng ở cửa sổ riêng.': 'Office opened next to the chat. Click "Open office" to see it all in its own window.',
+  'Đã mở văn phòng ở cửa sổ riêng.': 'Office opened in its own window.',
   'Mở văn phòng': 'Open office',
   'chưa có kế hoạch': 'no plan yet',
   '+{n} session khác trong văn phòng': '+{n} more {n|session|sessions} in the office',

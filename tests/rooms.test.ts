@@ -169,7 +169,7 @@ test('a change in what a picture holds comes with a new LOOK', () => {
   const parts = { office, room, lead: room.lead, helper: room.helpers[0]!, rack: room.racks[0]!, board: room.board!, limit: office.limits[0]!, file: room.files[0]! }
   const held = Object.entries(parts).map(([name, part]) => `${name}: ${Object.keys(part).sort().join(' ')}`)
   expect({ LOOK, held }).toEqual({
-    LOOK: 50,
+    LOOK: 51,
     held: [
       'office: limits moreRooms rooms work',
       'room: advisor agentCount board files handoffs helpers id isAsking isAway isLit kit lead moreRacks name racks resting since taskCount theme turnAt waitingSeats',

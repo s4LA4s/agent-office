@@ -214,7 +214,7 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - Mỗi session là một thẻ: ảnh Claude, tên, trạng thái, khâu đang làm, thanh tiến độ, việc của agent phụ và task ngầm.
 - Thẻ làm bằng chữ và ô màu của app. Ảnh không đổi theo công việc, nên không có gì phải tải lại và không nháy.
 - Pane giữ tối đa 6 session hoạt động gần nhất, bỏ session đã nghỉ quá 20 phút.
-- Pane tự mở khi session bắt đầu. Nếu chính người dùng đóng pane, các session sau không tự mở nữa. `/office` mở lại.
+- Pane tự mở khi session bắt đầu. Nếu chính người dùng đóng pane, các session sau không tự mở nữa. `/office` mở lại pane, và mở luôn cửa sổ riêng.
 - Nút "Mở văn phòng" mở cửa sổ riêng.
 
 ### 4.4 Luôn ở trên cùng, không viền và dính vào màn hình
@@ -224,7 +224,7 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - Mở file cũng đi đường này. Trang chỉ gửi khóa của file; chương trình tìm khóa đó trong `office.js` nên không mở được file nào ngoài danh sách. Nó trả lời qua `opened.js`.
 - Mở file không bao giờ chạy file. Code mở bằng trình soạn thảo, tài liệu mở bằng ứng dụng của nó, loại khác (như `.exe`, `.zip`) chỉ được chỉ ra trong thư mục.
 - Vì không có viền, thanh dưới luôn có nút di chuyển và nút đóng.
-- Đã có cửa sổ thì nút "Mở văn phòng" đưa nó lên trước, không mở thêm.
+- Đã có cửa sổ thì `/office` và nút "Mở văn phòng" đưa nó lên trước, không mở thêm.
 - Chương trình tự tắt 20 giây sau khi cửa sổ đóng.
 - Chỉ chạy trên Windows với Edge. Nếu PowerShell không chạy được thì cửa sổ vẫn mở, nhưng có viền và không giữ chỗ trên màn hình.
 

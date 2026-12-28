@@ -300,6 +300,22 @@ test('the button opens a window of its own that reads every room at work', async
   await ui.unmount()
 })
 
+test('/office alone opens the window: no press on the button is needed', async ($: any, on: any) => {
+  const { world, clock } = await open($, on)
+  const answer = await $.command.run({ command: 'office', args: '' })
+  await clock.advance(3000)
+  expect(world.started.map(([program, ...rest]) => [program, rest.some(one => one.endsWith('/window/frame.ps1')), rest.at(-1)])).toEqual([['powershell', true, FILE]])
+  expect([world.kept.get('isWindowWanted'), world.files.has(FILE)]).toEqual([true, true])
+  expect(answer.text).toBe('Đã mở văn phòng ở cửa sổ riêng.')
+})
+
+test('/office does not say that the window is open when nothing could open it', async ($: any, on: any) => {
+  const { world } = await open($, on, { exitCode: 1 })
+  const answer = await $.command.run({ command: 'office', args: '' })
+  expect(answer.text).toBe('Không mở được Edge')
+  expect(world.toasts.join()).toContain('index.html')
+})
+
 test('one session writes for all: the first opened, or the next once it is gone', async ($: any, on: any) => {
   const { world, clock } = await open($, on, { kept: new Map<string, unknown>([['isWindowWanted', true], ['room:s9', neighbour({ look: LOOK })]]) })
   await $.turn.start({ text: '', turnId: 't' })

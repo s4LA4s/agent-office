@@ -852,7 +852,7 @@
     "Không mở được Edge. Bạn mở tệp này bằng trình duyệt: {url}": "Couldn't open Edge. Open this file in a browser: {url}",
     "(lỗi)": "(error)",
     "Mở phòng làm việc của các agent": "Open the office of your agents",
-    'Đã mở phòng làm việc cạnh chat. Bấm "Mở văn phòng" để xem cả văn phòng ở cửa sổ riêng.': 'Office opened next to the chat. Click "Open office" to see it all in its own window.',
+    "Đã mở văn phòng ở cửa sổ riêng.": "Office opened in its own window.",
     "Mở văn phòng": "Open office",
     "chưa có kế hoạch": "no plan yet",
     "+{n} session khác trong văn phòng": "+{n} more {n|session|sessions} in the office",
@@ -906,7 +906,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 50;
+  var LOOK = 51;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var SILENT_MS = 60000;
@@ -14355,7 +14355,7 @@ ${words.slice(gap + 1)}`;
     return at >= 0 && a[at] > (b[at] ?? 0);
   }
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/.claude-plugin/plugin.json
-  var version = "1.5.0";
+  var version = "1.5.1";
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/support.ts
   var CODE2 = "support.png";
