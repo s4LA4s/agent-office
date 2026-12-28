@@ -203,6 +203,21 @@ public static class OfficeWindow {
     return widest.Right > widest.Left;
   }
 
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr window, IntPtr after, string kind, string title);
+  [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr window, ref Spot at);
+
+  // Edge draws on a layer of its own inside the window. It can come to lie beside the window, as wide as the strip off, and Edge never puts it back: then the window is blank.
+  static void Reseat(IntPtr window) {
+    IntPtr layer = FindWindowEx(window, IntPtr.Zero, "Intermediate D3D Window", null);
+    Box box;
+    if (layer == IntPtr.Zero || !GetWindowRect(layer, out box)) return;
+    Spot at = new Spot();
+    at.X = box.Left;
+    at.Y = box.Top;
+    // 0x4015: only its place changes, and nobody waits for Edge.
+    if (ScreenToClient(window, ref at) && (at.X != 0 || at.Y != 0)) SetWindowPos(layer, IntPtr.Zero, 0, 0, 0, 0, 0x4015);
+  }
+
   // Cuts the window down to its page, or gives it back its frame.
   static void Trim(IntPtr window, bool isBare) {
     Box now;
@@ -482,6 +497,7 @@ public static class OfficeWindow {
         Dock(window, dock);
       }
       Trim(window, dock != null);
+      Reseat(window);
     }
     Tidy(docked);
     return all.Count > 0;
@@ -641,7 +657,7 @@ function Invoke-Asked([string]$verb, [string]$about) {
 # Only one helper works. A newer one asks an older one to go, so that it gives back its strip of the screen first.
 # The number in the name of the mutex goes up with every change of this file: that is how a newer one is told from a second one.
 $leave = New-Object System.Threading.EventWaitHandle($false, 'ManualReset', 'Local\agent-office-frame-leave')
-$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-15')
+$alone = New-Object System.Threading.Mutex($false, 'Local\agent-office-frame-16')
 if (-not $alone.WaitOne(0)) { exit 0 }
 function Get-Older {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |

@@ -906,7 +906,7 @@
   var trIfOurs = (text) => tongue === "en" && Object.hasOwn(EN, text) ? EN[text] : text;
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/hooks/rooms.ts
-  var LOOK = 51;
+  var LOOK = 52;
   var DARK_MS = 10 * 60000;
   var GONE_MS = 20 * 60000;
   var SILENT_MS = 60000;
@@ -14355,7 +14355,7 @@ ${words.slice(gap + 1)}`;
     return at >= 0 && a[at] > (b[at] ?? 0);
   }
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/.claude-plugin/plugin.json
-  var version = "1.5.1";
+  var version = "1.5.2";
 
   // ../../../../../../Local/Temp/claude/s/064584869265/scratchpad/office/build/agent-office/window/support.ts
   var CODE2 = "support.png";

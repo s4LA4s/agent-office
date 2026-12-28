@@ -225,6 +225,7 @@ Cảnh là một hình SVG ghép từ sprite. Cách ghép bằng các khối h�
 - Mở file không bao giờ chạy file. Code mở bằng trình soạn thảo, tài liệu mở bằng ứng dụng của nó, loại khác (như `.exe`, `.zip`) chỉ được chỉ ra trong thư mục.
 - Vì không có viền, thanh dưới luôn có nút di chuyển và nút đóng.
 - Đã có cửa sổ thì `/office` và nút "Mở văn phòng" đưa nó lên trước, không mở thêm.
+- Edge vẽ lên một lớp riêng trong cửa sổ ("Intermediate D3D Window"). Có lúc lớp này nằm lệch ra ngoài, và cửa sổ trống trơn. `frame.ps1` xem ở mỗi nhịp và kéo nó về góc trên bên trái.
 - Chương trình tự tắt 20 giây sau khi cửa sổ đóng.
 - Chỉ chạy trên Windows với Edge. Nếu PowerShell không chạy được thì cửa sổ vẫn mở, nhưng có viền và không giữ chỗ trên màn hình.
 

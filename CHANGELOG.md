@@ -1,5 +1,9 @@
 # What is new
 
+## 1.5.2 – 28 December 2026
+
+- Fixed: the office window could be blank, with only a dark gray area. Edge had put the picture beside the window. The office now sees this and puts the picture back at once.
+
 ## 1.5.1 – 28 December 2026
 
 - `/office` now opens the office window at once. Before, it only opened the pane beside the chat, and you had to press **Open office** there. If the window is open already, `/office` brings it to the front.
